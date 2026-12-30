@@ -1,78 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { REFERENCE_ROLES } from '../data/options'
 import { getPreset } from '../data/presets'
-import type { FormState, Localized, OutputMode } from '../data/types'
+import type { FormState, OutputMode } from '../data/types'
 import { buildExpandInstruction, buildRefineInstruction, type BuildResult } from '../engine/buildPrompt'
 import { createShareFragment, type ShareFragment } from '../engine/share'
+import { CopyButton, type CopyStatus } from './CopyButton'
 import { Segmented } from './fields'
 import { PREVIEW_HEADING_ID } from './focus'
 import type { Update } from './Form'
 import { SHARE_TEXT, UI, useT } from './i18n'
 import { MobileBar } from './MobileBar'
+import { Variants } from './Variants'
 
 /** Links past this length get cut by some messengers. */
 const LONG_LINK = 8000
-
-async function copyText(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text)
-    return true
-  } catch {
-    // Fallback for browsers/contexts without the async clipboard API.
-    const ta = document.createElement('textarea')
-    ta.value = text
-    ta.style.position = 'fixed'
-    ta.style.opacity = '0'
-    document.body.appendChild(ta)
-    try {
-      ta.select()
-      return document.execCommand('copy')
-    } catch {
-      return false
-    } finally {
-      ta.remove()
-    }
-  }
-}
-
-/** Result of the last copy, announced in the preview's status line. */
-export type CopyStatus = { ok: true; message: Localized } | { ok: false; message: Localized; text: string; prompt: string }
-
-export function CopyButton(props: {
-  label: Localized
-  /** Status message on success, e.g. "Prompt copied." */
-  copied: Localized
-  text: () => string
-  /** The prompt the text was built from, to drop a stale manual-copy box. */
-  prompt: string
-  onCopy: (status: CopyStatus) => void
-  primary?: boolean
-  disabled?: boolean
-  badge?: Localized
-}) {
-  const t = useT()
-  const [done, setDone] = useState(false)
-  return (
-    <button
-      type="button"
-      className={props.primary ? 'primary' : undefined}
-      disabled={props.disabled}
-      onClick={async () => {
-        const text = props.text()
-        if (await copyText(text)) {
-          setDone(true)
-          setTimeout(() => setDone(false), 1500)
-          props.onCopy({ ok: true, message: props.copied })
-        } else {
-          props.onCopy({ ok: false, message: UI.copyFailed, text, prompt: props.prompt })
-        }
-      }}
-    >
-      {done ? `✓ ${t(UI.copied)}` : t(props.label)}
-      {props.badge && !done && <span className="rec">{t(props.badge)}</span>}
-    </button>
-  )
-}
 
 export function Preview(props: { state: FormState; update: Update; result: BuildResult }) {
   const { state, update, result } = props
@@ -242,6 +183,7 @@ export function Preview(props: { state: FormState; update: Update; result: Build
           {shareUrl && shareUrl.length > LONG_LINK && ` ${t(SHARE_TEXT.long(shareUrl.length))}`}
           {share && !share.ok && ` ${t(share.reason === 'tooLong' ? UI.shareTooLong : UI.shareUnsupported)}`}
         </p>
+        <Variants state={state} onCopy={setStatus} />
       </aside>
       <MobileBar hidden={actionsVisible || keyboardOpen} warningCount={result.warnings.length} copyButton={copyPrompt} />
     </>

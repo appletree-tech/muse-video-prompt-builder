@@ -49,6 +49,18 @@ export const UI = {
   ),
   shareReplaceConfirm: L('공유 링크를 열면 지금 입력한 내용이 바뀌어요. 열까요?', 'Opening the share link replaces what you entered. Open it?'),
   dismiss: L('닫기', 'Dismiss'),
+  variantsTitle: L('A/B 변형과 테스트 시트', 'A/B variants and test sheet'),
+  variantsHelp: L(
+    '한 항목만 바꾼 변형을 만들어 각각 여러 번 생성해 비교하세요. 같은 프롬프트도 결과가 매번 달라서 한 번으로는 판단하기 어려워요.',
+    'Change one setting, then generate each version a few times. The same prompt gives a different video every time, so one take says little.',
+  ),
+  variantAxis: L('바꿀 항목', 'Setting to vary'),
+  variantValues: L('비교할 값 (최대 3개)', 'Values to compare (up to 3)'),
+  variantNoChoices: L('이 항목은 지금 설정에서는 프롬프트를 바꾸지 않아요.', 'With the current form, this setting does not change the prompt.'),
+  variantBase: L('A는 지금 폼 그대로예요.', 'A is the form as it is.'),
+  variantTakes: L('변형마다 생성 횟수', 'Takes per variant'),
+  copySheet: L('테스트 시트 복사', 'Copy test sheet'),
+  copiedSheet: L('테스트 시트를 복사했어요.', 'Test sheet copied.'),
   copyFailed: L(
     '복사하지 못했어요. 아래 칸의 내용을 선택해 두었으니 Ctrl+C(Mac은 ⌘C)를 누르거나 길게 눌러 복사하세요.',
     'Couldn’t copy. The text is selected in the box below: press Ctrl+C (⌘C on a Mac) or long-press to copy it.',
@@ -179,6 +191,18 @@ export const UI = {
     'Nothing you type is saved or leaves this browser. "Copy share link" puts it in that link only.',
   ),
 } satisfies Record<string, Localized>
+
+export const VARIANT_TEXT = {
+  changed: (n: number) => L(`A와 다른 줄 ${n}개 (형광펜 표시)`, `${n} ${n === 1 ? 'line differs' : 'lines differ'} from A (highlighted)`),
+  prompt: (letter: string) => L(`변형 ${letter} 프롬프트`, `Variant ${letter} prompt`),
+  copy: (letter: string) => L(`${letter} 복사`, `Copy ${letter}`),
+  copied: (letter: string) => L(`변형 ${letter} 프롬프트를 복사했어요.`, `Variant ${letter} prompt copied.`),
+  total: (variants: number, takes: number, seconds: number) =>
+    L(
+      `생성할 총 길이: 변형 ${variants}개 × ${takes}회 × ${seconds}초 = ${variants * takes * seconds}초`,
+      `Total to generate: ${variants} variants × ${takes} takes × ${seconds} s = ${variants * takes * seconds} s`,
+    ),
+}
 
 export const SHARE_TEXT = {
   long: (chars: number) =>
