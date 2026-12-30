@@ -5,3 +5,6 @@ dist/
 *.log
 *.tsbuildinfo
 .DS_Store
+
+# Third-party raw research material (kept locally only)
+research/raw/
