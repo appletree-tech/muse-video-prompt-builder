@@ -1,0 +1,371 @@
+import type { ReactNode } from 'react'
+import {
+  ACTING_TONES,
+  ANGLES,
+  COLOR_LOOKS,
+  COLOR_TEMPS,
+  DELIVERY,
+  ENDINGS,
+  LANGUAGES,
+  LIGHTING,
+  MOODS,
+  MUSIC_GENRES,
+  POVS,
+  REFERENCE_ROLES,
+  SHOT_SIZES,
+  STANDARD_EXCLUSIONS,
+  TEXTURES,
+  TIMES_OF_DAY,
+  VISUAL_STYLES,
+  WEATHER,
+  optionsForPov,
+} from '../data/options'
+import { newId } from '../data/defaults'
+import {
+  DURATION_MAX,
+  DURATION_MIN,
+  MAX_REFERENCE_IMAGES,
+  RATIOS,
+  type FormGroupId,
+  type FormState,
+  type MusicMode,
+  type PovId,
+  type Ratio,
+  type ReferenceRole,
+} from '../data/types'
+import { appendBeat, resplitBeats } from '../engine/timeline'
+import { ChipMulti, Field, NumberInput, OptionSelect, Section, TextInput, Toggle } from './fields'
+import { GROUP_LABELS, UI, useT } from './i18n'
+
+export type Update = (fn: (draft: FormState) => void) => void
+
+/** Drop camera choices that don't fit a newly chosen POV. */
+function applyPov(d: FormState, pov: PovId) {
+  d.pov = pov
+  const fits = (key: 'movement' | 'lens' | 'phoneTexture', id: string) => optionsForPov(key, pov).some((o) => o.id === id)
+  if (d.camera.movement && !fits('movement', d.camera.movement)) d.camera.movement = null
+  if (d.camera.lens && !fits('lens', d.camera.lens)) d.camera.lens = null
+  d.camera.phoneTexture = d.camera.phoneTexture.filter((id) => fits('phoneTexture', id))
+}
+
+export function Form(props: { state: FormState; update: Update; openGroups: FormGroupId[] }) {
+  const { state: s, update } = props
+  const t = useT()
+  const open = (g: FormGroupId) => props.openGroups.includes(g)
+  const S = (g: FormGroupId, children: ReactNode) => (
+    <Section key={g} title={GROUP_LABELS[g]} defaultOpen={open(g)}>
+      {children}
+    </Section>
+  )
+  const lensOptions = optionsForPov('lens', s.pov)
+  const textureOptions = optionsForPov('phoneTexture', s.pov)
+
+  return (
+    <div className="form">
+      {S(
+        'format',
+        <div className="row">
+          <Field label={UI.ratio}>
+            {(id) => (
+              <select id={id} value={s.format.ratio} onChange={(e) => update((d) => void (d.format.ratio = e.target.value as Ratio))}>
+                {RATIOS.map((r) => (
+                  <option key={r} value={r}>
+                    {r}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <Field label={UI.duration}>
+            {(id) => (
+              <NumberInput
+                id={id}
+                min={DURATION_MIN}
+                max={DURATION_MAX}
+                value={s.format.duration}
+                onCommit={(n) => n !== null && update((d) => void (d.format.duration = Math.round(n)))}
+              />
+            )}
+          </Field>
+          <Toggle label={UI.continuous} checked={s.format.continuous} onChange={(v) => update((d) => void (d.format.continuous = v))} />
+        </div>,
+      )}
+
+      {S(
+        'situation',
+        <TextInput
+          label={UI.situationLabel}
+          placeholder={UI.situationPlaceholder}
+          multiline
+          value={s.situation}
+          onChange={(v) => update((d) => void (d.situation = v))}
+        />,
+      )}
+
+      {S(
+        'references',
+        <>
+          <p className="help">{t(UI.refHelp)}</p>
+          <ol className="list">
+            {s.references.map((r, i) => (
+              <li key={r.id} className="card">
+                <div className="card-head">
+                  <strong>@Image{i + 1}</strong>
+                  <button type="button" className="link" onClick={() => update((d) => void d.references.splice(i, 1))}>
+                    {t(UI.remove)}
+                  </button>
+                </div>
+                <div className="row">
+                  <Field label={UI.role}>
+                    {(id) => (
+                      <select
+                        id={id}
+                        value={r.role}
+                        onChange={(e) => update((d) => void (d.references[i].role = e.target.value as ReferenceRole))}
+                      >
+                        {REFERENCE_ROLES.map((role) => (
+                          <option key={role.id} value={role.id}>
+                            {t(role.label)}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </Field>
+                  <TextInput label={UI.name} placeholder={UI.namePlaceholder} value={r.name} onChange={(v) => update((d) => void (d.references[i].name = v))} />
+                </div>
+                {(r.role === 'character' || r.role === 'product') && (
+                  <TextInput
+                    label={UI.note}
+                    placeholder={UI.notePlaceholder}
+                    help={r.role === 'product' ? UI.refTipProduct : UI.refTipCharacter}
+                    value={r.note}
+                    onChange={(v) => update((d) => void (d.references[i].note = v))}
+                  />
+                )}
+              </li>
+            ))}
+          </ol>
+          <button
+            type="button"
+            disabled={s.references.length >= MAX_REFERENCE_IMAGES}
+            onClick={() => update((d) => void d.references.push({ id: newId(), role: 'character', name: '', note: '' }))}
+          >
+            + {t(UI.addReference)}
+          </button>
+          <Toggle label={UI.hideSheet} checked={s.hideSheetLayout} onChange={(v) => update((d) => void (d.hideSheetLayout = v))} />
+        </>,
+      )}
+
+      {S(
+        'scene',
+        <>
+          <TextInput label={UI.location} placeholder={UI.locationPlaceholder} value={s.scene.location} onChange={(v) => update((d) => void (d.scene.location = v))} />
+          <div className="row">
+            <OptionSelect label={UI.timeOfDay} options={TIMES_OF_DAY} value={s.scene.timeOfDay} onChange={(v) => update((d) => void (d.scene.timeOfDay = v))} />
+            <OptionSelect label={UI.weather} options={WEATHER} value={s.scene.weather} onChange={(v) => update((d) => void (d.scene.weather = v))} />
+          </div>
+          <div className="row">
+            <OptionSelect label={UI.lighting} options={LIGHTING} value={s.scene.lighting} onChange={(v) => update((d) => void (d.scene.lighting = v))} />
+            <OptionSelect label={UI.colorTemp} options={COLOR_TEMPS} value={s.scene.colorTemp} onChange={(v) => update((d) => void (d.scene.colorTemp = v))} />
+            <OptionSelect label={UI.mood} options={MOODS} value={s.scene.mood} onChange={(v) => update((d) => void (d.scene.mood = v))} />
+          </div>
+        </>,
+      )}
+
+      {S(
+        'pov',
+        <OptionSelect
+          label={UI.pov}
+          options={POVS}
+          allowNone={false}
+          value={s.pov}
+          onChange={(v) => v && update((d) => applyPov(d, v as PovId))}
+        />,
+      )}
+
+      {S(
+        'camera',
+        <>
+          <p className="help">{t(UI.povFilterHelp)}</p>
+          <div className="row">
+            <OptionSelect label={UI.shotSize} options={SHOT_SIZES} value={s.camera.shotSize} onChange={(v) => update((d) => void (d.camera.shotSize = v))} />
+            <OptionSelect label={UI.angle} options={ANGLES} value={s.camera.angle} onChange={(v) => update((d) => void (d.camera.angle = v))} />
+          </div>
+          <div className="row">
+            <OptionSelect
+              label={UI.movement}
+              options={optionsForPov('movement', s.pov)}
+              value={s.camera.movement}
+              onChange={(v) => update((d) => void (d.camera.movement = v))}
+            />
+            {lensOptions.length > 0 && (
+              <OptionSelect label={UI.lens} options={lensOptions} value={s.camera.lens} onChange={(v) => update((d) => void (d.camera.lens = v))} />
+            )}
+          </div>
+          {textureOptions.length > 0 && (
+            <ChipMulti label={UI.phoneTexture} options={textureOptions} value={s.camera.phoneTexture} onChange={(v) => update((d) => void (d.camera.phoneTexture = v))} />
+          )}
+        </>,
+      )}
+
+      {S(
+        'style',
+        <div className="row">
+          <OptionSelect label={UI.visual} options={VISUAL_STYLES} value={s.style.visual} onChange={(v) => update((d) => void (d.style.visual = v))} />
+          <OptionSelect label={UI.color} options={COLOR_LOOKS} value={s.style.color} onChange={(v) => update((d) => void (d.style.color = v))} />
+          <OptionSelect label={UI.texture} options={TEXTURES} value={s.style.texture} onChange={(v) => update((d) => void (d.style.texture = v))} />
+        </div>,
+      )}
+
+      {S('timeline', <TimelineEditor state={s} update={update} />)}
+
+      {S(
+        'performance',
+        <>
+          <OptionSelect label={UI.tone} options={ACTING_TONES} value={s.performance.tone} onChange={(v) => update((d) => void (d.performance.tone = v))} />
+          <TextInput label={UI.emotion} placeholder={UI.emotionPlaceholder} value={s.performance.emotion} onChange={(v) => update((d) => void (d.performance.emotion = v))} />
+          <ChipMulti label={UI.delivery} options={DELIVERY} value={s.performance.delivery} onChange={(v) => update((d) => void (d.performance.delivery = v))} />
+        </>,
+      )}
+
+      {S(
+        'voice',
+        <div className="row">
+          <OptionSelect label={UI.language} options={LANGUAGES} value={s.voice.language} onChange={(v) => update((d) => void (d.voice.language = v))} />
+          <TextInput label={UI.voiceDescription} placeholder={UI.voicePlaceholder} value={s.voice.description} onChange={(v) => update((d) => void (d.voice.description = v))} />
+        </div>,
+      )}
+
+      {S('realism', <Toggle label={UI.realismToggle} checked={s.realism} onChange={(v) => update((d) => void (d.realism = v))} />)}
+
+      {S(
+        'onScreenText',
+        <>
+          <p className="help">{t(UI.ostHelp)}</p>
+          {s.onScreenText.map((o, i) => (
+            <div key={o.id} className="row card">
+              <TextInput label={UI.ostText} value={o.text} onChange={(v) => update((d) => void (d.onScreenText[i].text = v))} />
+              <TextInput label={UI.ostSurface} placeholder={UI.ostSurfacePlaceholder} value={o.surface} onChange={(v) => update((d) => void (d.onScreenText[i].surface = v))} />
+              <button type="button" className="link" onClick={() => update((d) => void d.onScreenText.splice(i, 1))}>
+                {t(UI.remove)}
+              </button>
+            </div>
+          ))}
+          <button type="button" onClick={() => update((d) => void d.onScreenText.push({ id: newId(), text: '', surface: '' }))}>
+            + {t(UI.addText)}
+          </button>
+        </>,
+      )}
+
+      {S(
+        'audio',
+        <>
+          <Field label={UI.musicMode}>
+            {(id) => (
+              <select id={id} value={s.audio.musicMode} onChange={(e) => update((d) => void (d.audio.musicMode = e.target.value as MusicMode))}>
+                <option value="music">{t(UI.musicOn)}</option>
+                <option value="none">{t(UI.musicNone)}</option>
+                <option value="silentVideo">{t(UI.musicSilent)}</option>
+              </select>
+            )}
+          </Field>
+          {s.audio.musicMode !== 'silentVideo' && (
+            <TextInput label={UI.sfx} placeholder={UI.sfxPlaceholder} value={s.audio.sfx} onChange={(v) => update((d) => void (d.audio.sfx = v))} />
+          )}
+          {s.audio.musicMode === 'music' && (
+            <>
+              <div className="row">
+                <OptionSelect label={UI.genre} options={MUSIC_GENRES} value={s.audio.genre} onChange={(v) => update((d) => void (d.audio.genre = v))} />
+                <Field label={UI.bpm}>
+                  {(id) => (
+                    <NumberInput
+                      id={id}
+                      min={40}
+                      max={220}
+                      allowEmpty
+                      value={s.audio.bpm}
+                      onCommit={(n) => update((d) => void (d.audio.bpm = n === null ? null : Math.round(n)))}
+                    />
+                  )}
+                </Field>
+              </div>
+              <TextInput label={UI.musicMood} value={s.audio.musicMood} onChange={(v) => update((d) => void (d.audio.musicMood = v))} />
+              <Toggle label={UI.musicFromStart} checked={s.audio.musicFromStart} onChange={(v) => update((d) => void (d.audio.musicFromStart = v))} />
+              <Toggle label={UI.syncCuts} checked={s.audio.syncCutsToBeat} onChange={(v) => update((d) => void (d.audio.syncCutsToBeat = v))} />
+            </>
+          )}
+        </>,
+      )}
+
+      {S('ending', <OptionSelect label={UI.ending} options={ENDINGS} value={s.ending} onChange={(v) => update((d) => void (d.ending = v))} />)}
+
+      {S(
+        'exclusions',
+        <>
+          <ChipMulti
+            label={UI.standardExclusions}
+            options={STANDARD_EXCLUSIONS}
+            value={s.exclusions.standard}
+            onChange={(v) => update((d) => void (d.exclusions.standard = v))}
+          />
+          <TextInput
+            label={UI.customExclusions}
+            placeholder={UI.customExclusionsPlaceholder}
+            value={s.exclusions.custom}
+            onChange={(v) => update((d) => void (d.exclusions.custom = v))}
+          />
+        </>,
+      )}
+    </div>
+  )
+}
+
+function TimelineEditor(props: { state: FormState; update: Update }) {
+  const { state: s, update } = props
+  const t = useT()
+  return (
+    <>
+      <p className="help">{t(UI.timelineHelp)}</p>
+      <ol className="list">
+        {s.timeline.map((b, i) => (
+          <li key={b.id} className="card beat">
+            <div className="card-head">
+              <div className="times">
+                <Field label={UI.start}>
+                  {(id) => (
+                    <NumberInput id={id} step={0.1} min={0} max={s.format.duration} value={b.start} onCommit={(n) => n !== null && update((d) => void (d.timeline[i].start = n))} />
+                  )}
+                </Field>
+                <span aria-hidden>–</span>
+                <Field label={UI.end}>
+                  {(id) => (
+                    <NumberInput id={id} step={0.1} min={0} max={s.format.duration} value={b.end} onCommit={(n) => n !== null && update((d) => void (d.timeline[i].end = n))} />
+                  )}
+                </Field>
+                <span className="unit">s</span>
+              </div>
+              <button type="button" className="link" onClick={() => update((d) => void d.timeline.splice(i, 1))}>
+                {t(UI.remove)}
+              </button>
+            </div>
+            {b.hint && <p className="hint">{t(b.hint)}</p>}
+            <TextInput label={UI.action} placeholder={UI.actionPlaceholder} multiline value={b.action} onChange={(v) => update((d) => void (d.timeline[i].action = v))} />
+            <TextInput label={UI.expression} value={b.expression} onChange={(v) => update((d) => void (d.timeline[i].expression = v))} />
+            <div className="row">
+              <TextInput label={UI.speaker} placeholder={UI.speakerPlaceholder} value={b.speaker} onChange={(v) => update((d) => void (d.timeline[i].speaker = v))} />
+              <TextInput label={UI.line} placeholder={UI.linePlaceholder} value={b.line} onChange={(v) => update((d) => void (d.timeline[i].line = v))} />
+            </div>
+          </li>
+        ))}
+      </ol>
+      <div className="row">
+        <button type="button" onClick={() => update((d) => void (d.timeline = appendBeat(d.timeline, d.format.duration)))}>
+          + {t(UI.addBeat)}
+        </button>
+        <button type="button" title={t(UI.resplitHelp)} onClick={() => update((d) => void (d.timeline = resplitBeats(d.timeline, d.format.duration)))}>
+          {t(UI.resplit)}
+        </button>
+      </div>
+    </>
+  )
+}
