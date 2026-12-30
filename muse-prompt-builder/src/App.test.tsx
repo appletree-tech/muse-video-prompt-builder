@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 
 // jsdom reports navigator.language "en-US", so the UI starts in English.
+// It has no layout either, so scrolling is a no-op.
+Element.prototype.scrollIntoView = function () {}
+
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
@@ -17,6 +20,8 @@ function setup() {
 }
 
 const promptText = () => document.querySelector('pre.prompt')?.textContent ?? ''
+/** A button inside the preview panel (the mobile bar repeats "Copy prompt"). */
+const previewButton = (name: string | RegExp) => within(screen.getByRole('complementary', { name: 'Prompt preview' })).getByRole('button', { name })
 
 /** The collapsible form group with this title, opened if needed. */
 async function openGroup(user: ReturnType<typeof userEvent.setup>, title: string) {
@@ -111,9 +116,9 @@ describe('App', () => {
   it('copies exactly the previewed prompt', async () => {
     const user = setup()
     await user.click(screen.getByRole('button', { name: /^Product ad/ }))
-    await user.click(screen.getByRole('button', { name: 'Copy prompt' }))
+    await user.click(previewButton('Copy prompt'))
     expect(await navigator.clipboard.readText()).toBe(promptText())
-    expect(screen.getByRole('button', { name: /Copied/ })).toBeTruthy()
+    expect(previewButton(/Copied/)).toBeTruthy()
   })
 
   it('does not claim success when copying fails', async () => {
@@ -121,7 +126,7 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: /^Product ad/ }))
     vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new DOMException('denied', 'NotAllowedError'))
     document.execCommand = vi.fn(() => false)
-    await user.click(screen.getByRole('button', { name: 'Copy prompt' }))
+    await user.click(previewButton('Copy prompt'))
     expect(screen.queryByRole('button', { name: /Copied/ })).toBeNull()
   })
 })
@@ -189,16 +194,73 @@ describe('accessibility', () => {
   it('announces a copy, and on failure offers the text selected for copying by hand', async () => {
     const user = setup()
     await user.click(screen.getByRole('button', { name: /^Product ad/ }))
-    await user.click(screen.getByRole('button', { name: 'Copy prompt' }))
+    await user.click(previewButton('Copy prompt'))
     expect(screen.getByRole('status').textContent).toBe('Prompt copied.')
     vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new DOMException('denied', 'NotAllowedError'))
     document.execCommand = vi.fn(() => false)
-    await user.click(screen.getByRole('button', { name: 'Copy refine instruction' }))
+    await user.click(previewButton('Copy refine instruction'))
     expect(screen.getByRole('status').textContent).toMatch(/^Couldn’t copy/)
     const box = screen.getByRole('textbox', { name: 'Text to copy by hand' }) as HTMLTextAreaElement
     expect(box.value).toContain(promptText())
     expect(box.value).toContain('You are helping polish a prompt')
     expect(document.activeElement).toBe(box)
     expect([box.selectionStart, box.selectionEnd]).toEqual([0, box.value.length])
+  })
+})
+
+describe('mobile flow and focus', () => {
+  it('moves focus into the form after a preset pick, and back to the picker heading', async () => {
+    const user = setup()
+    await user.tab() // language switch: one stop, on the selected "English"
+    await user.tab() // first preset card
+    expect(document.activeElement?.textContent).toMatch(/^UGC talking head/)
+    await user.keyboard('{Enter}')
+    expect(document.activeElement?.tagName).toBe('SUMMARY')
+    expect(document.activeElement?.textContent).toBe('Basics')
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    await user.click(screen.getByRole('button', { name: 'Change preset' }))
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'What are you making?' }))
+  })
+
+  it('reaches the copy button three Tab presses after the skip link', async () => {
+    const user = setup()
+    await user.click(screen.getByRole('button', { name: /^UGC talking head/ }))
+    const skip = screen.getByRole('link', { name: 'Skip to the preview' })
+    skip.focus()
+    await user.keyboard('{Enter}')
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Prompt preview' }))
+    await user.tab() // output length (one stop)
+    await user.tab() // the prompt text
+    await user.tab()
+    expect(document.activeElement).toBe(previewButton('Copy prompt'))
+    expect(window.location.hash).toBe('')
+  })
+
+  it('offers preview and copy from the bottom bar until the preview buttons are on screen', async () => {
+    let report: (visible: boolean) => void = () => {}
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(cb: (entries: { isIntersecting: boolean }[]) => void) {
+          report = (visible) => cb([{ isIntersecting: visible }])
+        }
+        observe() {}
+        disconnect() {}
+      },
+    )
+    const user = setup()
+    await user.click(screen.getByRole('button', { name: /^Dance \/ trend/ }))
+    const bar = document.querySelector<HTMLElement>('.mobile-bar')!
+    expect(bar.hidden).toBe(false)
+    expect(within(bar).getByRole('button', { name: /View preview/ }).textContent).toMatch(/Things to check \d/)
+    await user.click(within(bar).getByRole('button', { name: 'Copy prompt' }))
+    expect(await navigator.clipboard.readText()).toBe(promptText())
+    await user.click(within(bar).getByRole('button', { name: /View preview/ }))
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Prompt preview' }))
+    act(() => report(true))
+    expect(bar.hidden).toBe(true)
+    act(() => report(false))
+    expect(bar.hidden).toBe(false)
+    vi.unstubAllGlobals()
   })
 })

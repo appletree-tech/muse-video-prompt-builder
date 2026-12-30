@@ -344,6 +344,64 @@
   font: 12px/1.5 var(--mono);
 }
 
+/* ---------- skip link and mobile bar ---------- */
+.skip-link {
+  position: absolute;
+  left: 12px;
+  top: -100px;
+  z-index: 20;
+  background: var(--panel);
+  color: var(--accent);
+  border: 2px solid var(--accent);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-weight: 600;
+}
+.skip-link:focus {
+  top: 12px;
+}
+
+.mobile-bar {
+  display: none;
+}
+@media (max-width: 900px) {
+  .workspace {
+    /* Room for the fixed bar so it never covers the last fields. */
+    padding-bottom: 72px;
+  }
+  .mobile-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 10;
+    display: flex;
+    gap: 8px;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -2px 10px rgb(0 0 0 / 0.08);
+  }
+  .mobile-bar[hidden] {
+    display: none;
+  }
+  .mobile-bar > button {
+    flex: 1 1 0;
+    min-height: 44px;
+  }
+  .mobile-bar .count {
+    display: inline-block;
+    min-width: 1.5em;
+    margin-left: 6px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--warn-soft);
+    color: var(--warn);
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+}
+
 .footer {
   margin-top: 28px;
   color: var(--muted);

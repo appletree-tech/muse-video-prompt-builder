@@ -16,6 +16,8 @@ export const UI = {
   changeConfirm: L('입력한 내용이 사라져요. 프리셋을 다시 고를까요?', 'Your input will be lost. Pick a preset again?'),
   none: L('선택 안 함', 'None'),
   preview: L('프롬프트 미리보기', 'Prompt preview'),
+  skipToPreview: L('미리보기로 건너뛰기', 'Skip to the preview'),
+  viewPreview: L('미리보기 보기', 'View preview'),
   copyPrompt: L('프롬프트 복사', 'Copy prompt'),
   copyRefine: L('다듬기 지시문 복사', 'Copy refine instruction'),
   copyExpand: L('살 붙이기 지시문 복사', 'Copy flesh-out instruction'),

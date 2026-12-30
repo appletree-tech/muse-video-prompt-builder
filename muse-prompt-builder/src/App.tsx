@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { emptyFormState } from './data/defaults'
 import { PRESETS, applyPreset, getPreset } from './data/presets'
 import type { FormGroupId, FormState, Locale, PresetId } from './data/types'
 import { buildPrompt } from './engine/buildPrompt'
 import { Segmented } from './ui/fields'
+import { focusPreview, PREVIEW_HEADING_ID } from './ui/focus'
 import { Form, type Update } from './ui/Form'
 import { Preview } from './ui/Preview'
 import { LocaleContext, UI, initialLocale } from './ui/i18n'
@@ -39,9 +40,24 @@ export default function App() {
     })
   }, [])
 
+  // Where focus goes after the screen changes: the first form group after a preset
+  // pick or reset, the picker heading after "Change preset". Otherwise it would fall
+  // back to <body> and keyboard users would start over from the top.
+  const pendingFocus = useRef<string | null>(null)
+  useEffect(() => {
+    if (!pendingFocus.current) return
+    document.querySelector<HTMLElement>(pendingFocus.current)?.focus()
+    pendingFocus.current = null
+  }, [form, formKey])
+
   const start = (id: PresetId | null) => {
     setForm(id ? applyPreset(id) : emptyFormState())
     setFormKey((k) => k + 1)
+    pendingFocus.current = '.workspace .section > summary'
+  }
+  const backToPicker = () => {
+    setForm(null)
+    pendingFocus.current = '.picker h2'
   }
 
   const result = useMemo(() => (form ? buildPrompt(form) : null), [form])
@@ -50,6 +66,18 @@ export default function App() {
 
   return (
     <LocaleContext.Provider value={locale}>
+      {form && (
+        <a
+          className="skip-link"
+          href={`#${PREVIEW_HEADING_ID}`}
+          onClick={(e) => {
+            e.preventDefault() // no #fragment in the address bar
+            focusPreview()
+          }}
+        >
+          {t(UI.skipToPreview)}
+        </a>
+      )}
       <header className="topbar">
         <div>
           <h1>{t(UI.appTitle)}</h1>
@@ -59,7 +87,7 @@ export default function App() {
           {form && (
             <>
               <span className="badge">{presetLabel}</span>
-              <button type="button" onClick={() => confirm(t(UI.changeConfirm)) && setForm(null)}>
+              <button type="button" onClick={() => confirm(t(UI.changeConfirm)) && backToPicker()}>
                 {t(UI.changePreset)}
               </button>
               <button type="button" onClick={() => confirm(t(UI.resetConfirm)) && start(form.presetId)}>
@@ -81,7 +109,7 @@ export default function App() {
 
       {!form || !result ? (
         <main className="picker">
-          <h2>{t(UI.pickPreset)}</h2>
+          <h2 tabIndex={-1}>{t(UI.pickPreset)}</h2>
           <div className="preset-grid">
             {PRESETS.map((p) => (
               <button key={p.id} type="button" className="preset-card" onClick={() => start(p.id)}>
