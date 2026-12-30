@@ -17,6 +17,11 @@ export const UI = {
   copyPrompt: L('프롬프트 복사', 'Copy prompt'),
   copyRefine: L('다듬기 지시문 복사', 'Copy refine instruction'),
   copyExpand: L('살 붙이기 지시문 복사', 'Copy flesh-out instruction'),
+  recommended: L('추천', 'Recommended'),
+  expandRecommendHelp: L(
+    '이 용도는 동작과 연출이 많아서 살 붙이기를 거치면 결과가 좋아지는 경우가 많아요. 테스트에서 동료 의상, 소품, 구간별 카메라가 더 정확히 나왔어요.',
+    'For this kind of video, the flesh-out step usually helps: in testing it got coworker outfits, props and per-beat camera right more often.',
+  ),
   copied: L('복사했어요', 'Copied'),
   refineHelp: L(
     '지시문을 ChatGPT, Claude, Gemini 같은 챗봇에 붙여 넣으세요. 다듬기는 문장을 그대로 두고 연결만 매끄럽게 하고, 살 붙이기는 구간마다 동작, 카메라, 소리 디테일을 채워요.',

@@ -311,6 +311,16 @@
   border-radius: 4px;
 }
 
+.rec {
+  margin-left: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #fff;
+  background: var(--accent);
+  border-radius: 999px;
+  padding: 1px 7px;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
