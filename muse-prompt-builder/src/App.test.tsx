@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
@@ -195,11 +195,11 @@ describe('accessibility', () => {
     const user = setup()
     await user.click(screen.getByRole('button', { name: /^Product ad/ }))
     await user.click(previewButton('Copy prompt'))
-    expect(screen.getByRole('status').textContent).toBe('Prompt copied.')
+    expect(within(screen.getByRole('complementary', { name: 'Prompt preview' })).getByRole('status').textContent).toBe('Prompt copied.')
     vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new DOMException('denied', 'NotAllowedError'))
     document.execCommand = vi.fn(() => false)
     await user.click(previewButton('Copy refine instruction'))
-    expect(screen.getByRole('status').textContent).toMatch(/^Couldn’t copy/)
+    expect(within(screen.getByRole('complementary', { name: 'Prompt preview' })).getByRole('status').textContent).toMatch(/^Couldn’t copy/)
     const box = screen.getByRole('textbox', { name: 'Text to copy by hand' }) as HTMLTextAreaElement
     expect(box.value).toContain(promptText())
     expect(box.value).toContain('You are helping polish a prompt')
@@ -330,5 +330,39 @@ describe('edit safety', () => {
     await user.click(timeline.getByRole('button', { name: 'Re-split to length' }))
     expect(timeline.getAllByLabelText('Start')).toHaveLength(6)
     expect(document.querySelectorAll('.hint')).toHaveLength(0)
+  })
+})
+
+describe('share links', () => {
+  afterEach(() => window.history.replaceState(null, '', '/'))
+
+  it('copies a link that reopens the same form, then clears it from the address bar', async () => {
+    const user = setup()
+    await user.click(screen.getByRole('button', { name: /^UGC talking head/ }))
+    await user.type((await openGroup(user, 'Situation')).getByLabelText('What moment is this?'), 'She just got home')
+    const shareButton = previewButton('Copy share link') as HTMLButtonElement
+    await waitFor(() => expect(shareButton.disabled).toBe(false))
+    await user.click(shareButton)
+    const link = await navigator.clipboard.readText()
+    expect(link).toMatch(/^http:\/\/localhost(:\d+)?\/#s=1\.[A-Za-z0-9_-]+$/)
+    const original = promptText()
+    cleanup()
+
+    window.history.replaceState(null, '', new URL(link).pathname + new URL(link).hash)
+    render(<App />)
+    expect(await screen.findByText(/Loaded from a share link/)).toBeTruthy()
+    expect(promptText()).toBe(original)
+    expect(window.location.hash).toBe('')
+    const leaving = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(leaving)
+    expect(leaving.defaultPrevented).toBe(false) // nothing typed since opening
+  })
+
+  it('says so and shows the picker when a link cannot be read', async () => {
+    window.history.replaceState(null, '', '/#s=1.not-a-real-payload')
+    render(<App />)
+    expect(await screen.findByText(/Couldn’t read this share link/)).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'What are you making?' })).toBeTruthy()
+    expect(window.location.hash).toBe('')
   })
 })

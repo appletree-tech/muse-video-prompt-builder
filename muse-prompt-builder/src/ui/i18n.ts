@@ -30,6 +30,25 @@ export const UI = {
   copiedPrompt: L('프롬프트를 복사했어요.', 'Prompt copied.'),
   copiedRefine: L('다듬기 지시문을 복사했어요.', 'Refine instruction copied.'),
   copiedExpand: L('살 붙이기 지시문을 복사했어요.', 'Flesh-out instruction copied.'),
+  copyShare: L('공유 링크 복사', 'Copy share link'),
+  copiedShare: L('공유 링크를 복사했어요.', 'Share link copied.'),
+  shareHelp: L(
+    '공유 링크에는 입력한 내용이 그대로 들어 있어요. 보여 줄 사람에게만 보내세요. 내용은 주소의 # 뒤에만 담겨 서버로 가지 않고, 앱은 아무것도 저장하지 않아요.',
+    'A share link holds everything you entered, so send it only to people who should see it. It lives after the # in the address, which never reaches a server, and the app stores nothing.',
+  ),
+  shareTooLong: L('입력이 너무 길어서 링크로 만들 수 없어요.', 'This form is too long to fit in a link.'),
+  shareUnsupported: L('이 브라우저에서는 공유 링크를 만들 수 없어요.', 'This browser can’t make share links.'),
+  shareOpening: L('공유 링크를 여는 중…', 'Opening the share link…'),
+  shareLoaded: L(
+    '공유 링크에서 불러왔어요. 다른 사람이 쓴 내용이니 복사하기 전에 확인하세요. 주소창의 링크 내용은 지웠어요.',
+    'Loaded from a share link. Someone else wrote this, so check it before you copy. The link data was cleared from the address bar.',
+  ),
+  shareFailed: L(
+    '공유 링크를 읽지 못했어요. 링크가 잘렸거나 다른 버전에서 만든 것일 수 있어요.',
+    'Couldn’t read this share link. It may be cut off or come from another version.',
+  ),
+  shareReplaceConfirm: L('공유 링크를 열면 지금 입력한 내용이 바뀌어요. 열까요?', 'Opening the share link replaces what you entered. Open it?'),
+  dismiss: L('닫기', 'Dismiss'),
   copyFailed: L(
     '복사하지 못했어요. 아래 칸의 내용을 선택해 두었으니 Ctrl+C(Mac은 ⌘C)를 누르거나 길게 눌러 복사하세요.',
     'Couldn’t copy. The text is selected in the box below: press Ctrl+C (⌘C on a Mac) or long-press to copy it.',
@@ -156,10 +175,15 @@ export const UI = {
   customExclusions: L('직접 쓰는 제외 항목', 'Custom exclusions'),
   customExclusionsPlaceholder: L('가능하면 원하는 상태로 쓰세요. 예: "파란 정장을 입고"', 'Prefer describing what you want, e.g. "in a blue suit"'),
   footer: L(
-    '입력한 내용은 이 브라우저 밖으로 보내지 않고, 저장하지도 않아요.',
-    'Nothing you type leaves this browser or is saved.',
+    '입력한 내용은 저장하지 않고 이 브라우저 밖으로 보내지 않아요. "공유 링크 복사"를 누르면 그 링크 안에만 담겨요.',
+    'Nothing you type is saved or leaves this browser. "Copy share link" puts it in that link only.',
   ),
 } satisfies Record<string, Localized>
+
+export const SHARE_TEXT = {
+  long: (chars: number) =>
+    L(`링크가 ${chars.toLocaleString()}자라 일부 메신저에서 잘릴 수 있어요.`, `At ${chars.toLocaleString()} characters, some messengers may cut this link.`),
+}
 
 /** Labels that name the item a button acts on, so each button reads differently. */
 export const ITEM_LABELS = {

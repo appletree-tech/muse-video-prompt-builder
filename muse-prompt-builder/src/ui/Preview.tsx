@@ -1,13 +1,17 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { REFERENCE_ROLES } from '../data/options'
 import { getPreset } from '../data/presets'
 import type { FormState, Localized, OutputMode } from '../data/types'
 import { buildExpandInstruction, buildRefineInstruction, type BuildResult } from '../engine/buildPrompt'
+import { createShareFragment, type ShareFragment } from '../engine/share'
 import { Segmented } from './fields'
 import { PREVIEW_HEADING_ID } from './focus'
 import type { Update } from './Form'
-import { UI, useT } from './i18n'
+import { SHARE_TEXT, UI, useT } from './i18n'
 import { MobileBar } from './MobileBar'
+
+/** Links past this length get cut by some messengers. */
+const LONG_LINK = 8000
 
 async function copyText(text: string): Promise<boolean> {
   try {
@@ -111,6 +115,21 @@ export function Preview(props: { state: FormState; update: Update; result: Build
     return () => viewport.removeEventListener('resize', onResize)
   }, [])
 
+  // The share link is built ahead of the click: some browsers only allow a clipboard
+  // write right inside the click, with no waiting for compression.
+  const [share, setShare] = useState<ShareFragment | null>(null)
+  useEffect(() => {
+    let current = true
+    void createShareFragment(state).then((link) => current && setShare(link))
+    return () => void (current = false)
+  }, [state])
+  const shareUrl = useMemo(() => {
+    if (!share?.ok) return null
+    const url = new URL(window.location.href)
+    url.hash = share.fragment
+    return url.toString()
+  }, [share])
+
   const copyPrompt = (
     <CopyButton
       primary
@@ -197,6 +216,14 @@ export function Preview(props: { state: FormState; update: Update; result: Build
             onCopy={setStatus}
             disabled={hasError}
           />
+          <CopyButton
+            label={UI.copyShare}
+            copied={UI.copiedShare}
+            text={() => shareUrl ?? ''}
+            prompt={result.prompt}
+            onCopy={setStatus}
+            disabled={!shareUrl}
+          />
         </div>
         {/* Always rendered so screen readers pick up each new message. */}
         <p className="visually-hidden" role="status">
@@ -210,6 +237,11 @@ export function Preview(props: { state: FormState; update: Update; result: Build
         )}
         {recommendExpand && <p className="help">{t(UI.expandRecommendHelp)}</p>}
         <p className="help">{t(UI.refineHelp)}</p>
+        <p className="help">
+          {t(UI.shareHelp)}
+          {shareUrl && shareUrl.length > LONG_LINK && ` ${t(SHARE_TEXT.long(shareUrl.length))}`}
+          {share && !share.ok && ` ${t(share.reason === 'tooLong' ? UI.shareTooLong : UI.shareUnsupported)}`}
+        </p>
       </aside>
       <MobileBar hidden={actionsVisible || keyboardOpen} warningCount={result.warnings.length} copyButton={copyPrompt} />
     </>
