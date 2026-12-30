@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { REFERENCE_ROLES } from '../data/options'
+import { getPreset } from '../data/presets'
 import type { FormState, Localized, OutputMode } from '../data/types'
 import { buildExpandInstruction, buildRefineInstruction, type BuildResult } from '../engine/buildPrompt'
 import type { Update } from './Form'
@@ -23,7 +24,7 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-function CopyButton(props: { label: Localized; text: () => string; primary?: boolean; disabled?: boolean }) {
+function CopyButton(props: { label: Localized; text: () => string; primary?: boolean; disabled?: boolean; badge?: Localized }) {
   const t = useT()
   const [done, setDone] = useState(false)
   return (
@@ -39,6 +40,7 @@ function CopyButton(props: { label: Localized; text: () => string; primary?: boo
       }}
     >
       {done ? `✓ ${t(UI.copied)}` : t(props.label)}
+      {props.badge && !done && <span className="rec">{t(props.badge)}</span>}
     </button>
   )
 }
@@ -48,6 +50,7 @@ export function Preview(props: { state: FormState; update: Update; result: Build
   const t = useT()
   const words = result.prompt.split(/\s+/).filter(Boolean).length
   const hasError = result.warnings.some((w) => w.level === 'error')
+  const recommendExpand = state.presetId ? getPreset(state.presetId).recommendExpand : false
 
   return (
     <aside className="preview" aria-label={t(UI.preview)}>
@@ -106,8 +109,14 @@ export function Preview(props: { state: FormState; update: Update; result: Build
       <div className="actions">
         <CopyButton primary label={UI.copyPrompt} text={() => result.prompt} disabled={hasError} />
         <CopyButton label={UI.copyRefine} text={() => buildRefineInstruction(result.prompt)} disabled={hasError} />
-        <CopyButton label={UI.copyExpand} text={() => buildExpandInstruction(result.prompt, state.presetId)} disabled={hasError} />
+        <CopyButton
+          label={UI.copyExpand}
+          badge={recommendExpand ? UI.recommended : undefined}
+          text={() => buildExpandInstruction(result.prompt, state.presetId)}
+          disabled={hasError}
+        />
       </div>
+      {recommendExpand && <p className="help">{t(UI.expandRecommendHelp)}</p>}
       <p className="help">{t(UI.refineHelp)}</p>
     </aside>
   )
