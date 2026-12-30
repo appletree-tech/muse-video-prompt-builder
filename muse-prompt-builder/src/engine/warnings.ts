@@ -15,6 +15,7 @@ export type WarningCode =
   | 'silentWithSfx'
   | 'cutsConflict'
   | 'customExclusionTip'
+  | 'voiceWithoutDialogue'
   | 'nearlyEmpty'
 
 export interface Warning {
@@ -86,6 +87,14 @@ export const WARNING_DEFS: Record<WarningCode, { level: WarningLevel; message: (
       L(
         '원치 않는 것을 이름으로 쓰면 오히려 나타날 수 있어요. 가능하면 원하는 상태로 바꿔 써 보세요. 예: "빨간 옷 말고" 대신 "파란 정장을 입고".',
         'Naming an unwanted item can make it appear. Where you can, describe what you want instead, e.g. "in a blue suit" rather than "not in red".',
+      ),
+  },
+  voiceWithoutDialogue: {
+    level: 'info',
+    message: () =>
+      L(
+        '말하는 대사가 없어서 목소리 설명은 프롬프트에 넣지 않았어요.',
+        'There are no spoken lines, so the voice description was left out.',
       ),
   },
   nearlyEmpty: {

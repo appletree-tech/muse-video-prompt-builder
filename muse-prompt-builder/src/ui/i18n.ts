@@ -34,7 +34,10 @@ export const UI = {
   outputMode: L('출력 길이', 'Output length'),
   concise: L('간결', 'Concise'),
   detailed: L('상세', 'Detailed'),
-  conciseHelp: L('카메라, 사실감, 참조 목록을 빼고 짧게 써요. 토킹헤드처럼 연기가 중요할 때 좋아요.', 'Leaves out camera, realism and the reference list. Good when performance matters most.'),
+  conciseHelp: L(
+    '카메라, 날씨·조명·분위기, 색감·질감, 연기 톤·말투·대사 언어, 사실감 문장, 참조 목록을 빼고 짧게 써요. 직접 쓴 글(상황, 보충 설명, 동작, 표정, 대사, 감정, 목소리 설명, 화면 속 문구, 소리, 제외 항목)은 그대로 들어가요. 토킹헤드처럼 연기가 중요할 때 좋아요.',
+    'Leaves out camera, weather, light and mood, color and texture, acting tone, delivery and spoken language, realism lines and the reference list. Everything you typed stays: situation, notes, actions, expressions, lines, emotion, voice description, on-screen text, sound and exclusions. Good when performance matters most.',
+  ),
 
   // format
   ratio: L('화면 비율', 'Aspect ratio'),

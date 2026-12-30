@@ -234,6 +234,12 @@ export const REFERENCE_ROLES: { id: ReferenceRole; label: Localized; defaultName
   { id: 'screen', label: L('화면/UI', 'Screen / UI'), defaultName: 'the phone screen' },
 ]
 
+/**
+ * Roles that show the "extra detail" field. The note stays in the state when the
+ * role changes, but it is only emitted for these roles (hidden input is never output).
+ */
+export const NOTE_ROLES: readonly ReferenceRole[] = ['character', 'product']
+
 /** Every single-select catalog, keyed for validation and UI lookup. */
 export const CATALOGS = {
   pov: POVS,

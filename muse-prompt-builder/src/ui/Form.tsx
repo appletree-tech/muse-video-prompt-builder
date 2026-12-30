@@ -10,6 +10,7 @@ import {
   LIGHTING,
   MOODS,
   MUSIC_GENRES,
+  NOTE_ROLES,
   POVS,
   REFERENCE_ROLES,
   SHOT_SIZES,
@@ -133,7 +134,7 @@ export function Form(props: { state: FormState; update: Update; openGroups: Form
                   </Field>
                   <TextInput label={UI.name} placeholder={UI.namePlaceholder} value={r.name} onChange={(v) => update((d) => void (d.references[i].name = v))} />
                 </div>
-                {(r.role === 'character' || r.role === 'product') && (
+                {NOTE_ROLES.includes(r.role) && (
                   <TextInput
                     label={UI.note}
                     placeholder={UI.notePlaceholder}

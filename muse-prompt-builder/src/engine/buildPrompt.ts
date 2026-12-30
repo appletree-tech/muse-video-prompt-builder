@@ -1,7 +1,7 @@
 // Template engine: FormState -> Muse Video 2 prompt.
 // Pure functions, no randomness. Block order follows PLAN.md "출력 규칙".
 
-import { findOption, optionsForPov, REFERENCE_ROLES, type CatalogKey } from '../data/options'
+import { findOption, NOTE_ROLES, optionsForPov, REFERENCE_ROLES, type CatalogKey } from '../data/options'
 import {
   CONTINUOUS_SHOT,
   DIALOGUE_RULE,
@@ -84,6 +84,7 @@ interface ResolvedRef {
   role: ReferenceRole
   /** "Mina from @Image1" */
   label: string
+  /** Empty for roles without a note field, even if the state still holds one. */
   note: string
 }
 
@@ -91,7 +92,8 @@ function resolveReferences(state: FormState): ResolvedRef[] {
   return state.references.map((r, i) => {
     const tag = `@Image${i + 1}`
     const name = clean(r.name) || REFERENCE_ROLES.find((x) => x.id === r.role)!.defaultName
-    return { tag, name, role: r.role, label: `${name} from ${tag}`, note: clean(r.note) }
+    const note = NOTE_ROLES.includes(r.role) ? clean(r.note) : ''
+    return { tag, name, role: r.role, label: `${name} from ${tag}`, note }
   })
 }
 
@@ -145,16 +147,18 @@ function formatLine(state: FormState): string {
   return `${continuous ? `${head}, ${CONTINUOUS_SHOT}` : head}. ${capitalize(opt('pov', state.pov))}.`
 }
 
-function referenceBlock(refs: ResolvedRef[], state: FormState): string {
-  if (refs.length === 0) return ''
+/** Role sentence (plus note) per reference, then the sheet-hiding sentence if it applies. */
+function referenceLines(refs: ResolvedRef[], state: FormState): string[] {
   const lines = refs.map((r) => {
     const base = fill(REFERENCE_ROLE_SENTENCE[r.role], { ref: r.label })
     return r.note ? `${base} ${capitalize(r.name)}: ${sentence(r.note)}` : base
   })
   const hasSheet = refs.some((r) => r.role === 'character' || r.role === 'product')
   if (state.hideSheetLayout && hasSheet) lines.push(HIDE_SHEET_LAYOUT)
-  return lines.join('\n')
+  return lines
 }
+
+const referenceBlock = (refs: ResolvedRef[], state: FormState): string => referenceLines(refs, state).join('\n')
 
 function sceneBlock(state: FormState): string {
   const s = state.scene
@@ -264,6 +268,17 @@ function referenceList(refs: ResolvedRef[]): string {
 
 // ---------- concise mode ----------
 
+/** Concise performance paragraph: only what the user typed, plus the dialogue rule. */
+function concisePerformance(state: FormState, hasDialogue: boolean): string {
+  const lines: string[] = []
+  if (clean(state.performance.emotion)) lines.push(`Emotion: ${sentence(state.performance.emotion)}`)
+  if (hasDialogue) {
+    if (clean(state.voice.description)) lines.push(`Voice: ${sentence(state.voice.description)}`)
+    lines.push(DIALOGUE_RULE)
+  }
+  return lines.join(' ')
+}
+
 function buildConcise(state: FormState, refs: ResolvedRef[], hasDialogue: boolean, warnings: Warning[]): string {
   const where = joinList([state.scene.location, opt('timeOfDay', state.scene.timeOfDay)])
   const look = opt('visual', state.style.visual)
@@ -271,19 +286,19 @@ function buildConcise(state: FormState, refs: ResolvedRef[], hasDialogue: boolea
     .filter(Boolean)
     .join(' ')
 
-  // Validation run A (docs/validation-kit.md): the version with per-beat timestamps
-  // and an explicit ending followed the beats and the ending more closely, so
-  // concise mode keeps both; it still drops camera, look, performance and realism.
+  // Concise mode drops the selected style vocabulary (camera, weather, light, mood,
+  // color, texture, acting tone, delivery, language, realism, References list) but
+  // never what the user typed: notes, emotion, voice description and on-screen text
+  // stay, and so do the dialogue rule and the sheet-hiding toggle. Validation run A
+  // (docs/validation-results.md): per-beat timestamps and an explicit ending were
+  // followed more closely, so concise mode keeps both.
   const paragraphs = [
     first,
     sentence(state.situation),
-    refs
-      .map((r) => {
-        const base = fill(REFERENCE_ROLE_SENTENCE[r.role], { ref: r.label })
-        return r.note ? `${base} ${capitalize(r.name)}: ${sentence(r.note)}` : base
-      })
-      .join(' '),
+    referenceLines(refs, state).join(' '),
     timelineBlock(state.timeline, hasDialogue, defaultSpeakerOf(refs)),
+    concisePerformance(state, hasDialogue),
+    onScreenTextBlock(state),
     soundBlock(state, hasDialogue, warnings),
     opt('ending', state.ending),
     exclusionLines(state, warnings).join(' '),
@@ -304,6 +319,7 @@ export function buildPrompt(state: FormState): BuildResult {
   const silent = state.audio.musicMode === 'silentVideo'
   if (silent && anyDialogue) warnings.push(makeWarning('silentWithDialogue'))
   const hasDialogue = anyDialogue && !silent
+  if (!hasDialogue && clean(state.voice.description)) warnings.push(makeWarning('voiceWithoutDialogue'))
   if (hasDialogue && state.format.duration > DIALOGUE_SPLIT_WARN_SECONDS) {
     warnings.push(makeWarning('dialogueTooLong', { duration: state.format.duration }))
   }

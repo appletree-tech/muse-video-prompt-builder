@@ -52,9 +52,31 @@ describe('App', () => {
     await user.click(refs.getByRole('button', { name: /Add reference/ }))
     await user.type(refs.getByLabelText('Name'), 'Mina')
     expect(refs.queryByLabelText('Extra detail (optional)')).not.toBeNull()
+    await user.type(refs.getByLabelText('Extra detail (optional)'), 'wearing a red cap today')
+    expect(promptText()).toContain('Mina: wearing a red cap today.')
     await user.selectOptions(refs.getByLabelText('Role'), 'place')
     expect(refs.queryByLabelText('Extra detail (optional)')).toBeNull()
     expect(promptText()).toContain('The whole scene takes place in Mina from @Image1.')
+    expect(promptText()).not.toContain('red cap') // a hidden field never reaches the prompt
+    await user.selectOptions(refs.getByLabelText('Role'), 'character')
+    expect((refs.getByLabelText('Extra detail (optional)') as HTMLInputElement).value).toBe('wearing a red cap today')
+    expect(promptText()).toContain('Mina: wearing a red cap today.')
+  })
+
+  it('keeps typed on-screen text, emotion and voice in concise mode', async () => {
+    const user = setup()
+    await user.click(screen.getByRole('button', { name: /^UGC talking head/ }))
+    expect(screen.getByRole('radio', { name: 'Concise' }).getAttribute('aria-checked')).toBe('true')
+    const ost = await openGroup(user, 'On-screen text')
+    await user.click(ost.getByRole('button', { name: /Add text/ }))
+    await user.type(ost.getByLabelText('Text'), '50% OFF TODAY')
+    await user.type(ost.getByLabelText('Surface'), 'the phone screen')
+    await user.type((await openGroup(user, 'Performance')).getByLabelText('Emotion'), 'nervous, then relieved')
+    await user.type((await openGroup(user, 'Voice')).getByLabelText('Voice description'), 'early-20s woman, slightly husky')
+    await user.type((await openGroup(user, 'Timeline')).getAllByLabelText('Line')[0], 'Okay, I have to tell you about this.')
+    for (const typed of ['50% OFF TODAY', 'nervous, then relieved', 'slightly husky', 'Each line is spoken once']) {
+      expect(promptText()).toContain(typed)
+    }
   })
 
   it('copies exactly the previewed prompt', async () => {

@@ -129,9 +129,94 @@ describe('concise mode', () => {
     expect(concise).toContain('0–2s: Mina leans into the lens')
     expect(concise).toContain('Mina says: "하나도 안 끈적여."')
     expect(concise).toContain('The recording stops mid-moment')
+    expect(concise).toContain('Each line is spoken once') // PLAN.md: the dialogue rule goes with every line
     expect(concise).not.toContain('Camera:')
     expect(concise).not.toContain('Real skin texture')
     expect(concise).not.toContain('References:')
+  })
+})
+
+/**
+ * Puts a unique marker in every free-text field the form shows (with dialogue and
+ * music on, so every field is visible) and returns the markers by field.
+ */
+function fillAllFreeText(s: FormState) {
+  const m = (k: string) => `zq${k}zq`
+  s.situation = m('situation')
+  s.references = [{ id: 'r', role: 'character', name: m('refname'), note: m('refnote') }]
+  s.scene.location = m('location')
+  s.timeline = [{ id: 'b', start: 0, end: 4, action: m('action'), expression: m('expression'), speaker: m('speaker'), line: m('line') }]
+  s.performance.emotion = m('emotion')
+  s.voice.description = m('voicedesc')
+  s.onScreenText = [{ id: 't', text: m('osttext'), surface: m('ostsurface') }]
+  s.audio.sfx = m('sfx')
+  s.audio.musicMode = 'music'
+  s.audio.musicMood = m('musicmood')
+  s.exclusions.custom = m('custom')
+  return ['situation', 'refname', 'refnote', 'location', 'action', 'expression', 'speaker', 'line', 'emotion', 'voicedesc', 'osttext', 'ostsurface', 'sfx', 'musicmood', 'custom'].map(m)
+}
+
+/** Markers that do not appear in the prompt (case-insensitive: beat text is capitalized). */
+const missingFrom = (prompt: string, markers: string[]) => markers.filter((x) => !prompt.toLowerCase().includes(x))
+
+describe('user input parity', () => {
+  for (const mode of ['detailed', 'concise'] as const) {
+    for (const preset of PRESETS) {
+      it(`${mode}, ${preset.id}: every typed field reaches the prompt`, () => {
+        const s = applyPreset(preset.id)
+        const markers = fillAllFreeText(s)
+        s.outputMode = mode
+        expect(missingFrom(buildPrompt(s).prompt, markers)).toEqual([])
+      })
+    }
+
+    it(`${mode}: keeps the sheet-hiding toggle`, () => {
+      const s = applyPreset('animeMv')
+      s.references = [{ id: 'r', role: 'character', name: 'Ririka', note: '' }]
+      s.outputMode = mode
+      expect(buildPrompt(s).prompt).toContain('grid lines never appear')
+    })
+
+    it(`${mode}: fields a setting leaves out are explained by a warning`, () => {
+      const s = applyPreset('ugcTalkingHead')
+      const markers = fillAllFreeText(s)
+      s.outputMode = mode
+      s.audio.musicMode = 'silentVideo' // hides sound effects and music mood, drops speech
+      const r = buildPrompt(s)
+      const visible = markers.filter((x) => !['zqsfxzq', 'zqmusicmoodzq'].includes(x))
+      expect(missingFrom(r.prompt, visible)).toEqual(['zqspeakerzq', 'zqlinezq', 'zqvoicedesczq'])
+      expect(r.warnings.map((w) => w.code)).toEqual(expect.arrayContaining(['silentWithDialogue', 'voiceWithoutDialogue']))
+    })
+  }
+
+  it('does not emit notes for roles without a note field, and keeps them for a switch back', () => {
+    for (const mode of ['detailed', 'concise'] as const) {
+      const s = emptyFormState()
+      s.outputMode = mode
+      s.references = [{ id: 'r', role: 'place', name: 'Mina', note: 'wearing a red cap today' }]
+      expect(buildPrompt(s).prompt).not.toContain('red cap')
+      s.references[0].role = 'character'
+      expect(buildPrompt(s).prompt).toContain('Mina: wearing a red cap today.')
+    }
+  })
+
+  it('never emits hidden fields: music details outside music mode, sound effects in silent mode', () => {
+    const s = applyPreset('ugcTalkingHead')
+    s.audio.musicMode = 'none'
+    s.audio.musicMood = 'zqmoodzq'
+    s.audio.genre = 'lofi'
+    expect(buildPrompt(s).prompt).not.toMatch(/zqmoodzq|lo-fi/)
+    s.audio.musicMode = 'silentVideo'
+    expect(buildPrompt(s).prompt).not.toContain('quiet room tone')
+  })
+
+  it('tells the user when a voice description has no line to go with', () => {
+    const s = applyPreset('cinematicActing')
+    s.voice.description = 'a low, tired voice'
+    expect(codes(s)).toContain('voiceWithoutDialogue')
+    s.timeline[1].line = '…너 언제 왔어?'
+    expect(codes(s)).not.toContain('voiceWithoutDialogue')
+    expect(buildPrompt(s).prompt).toContain('Voice: a low, tired voice')
   })
 })
 

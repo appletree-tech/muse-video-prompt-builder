@@ -52,6 +52,8 @@ Keep Mina from @Image1 exactly as shown: face, hair, body, outfit and accessorie
 2–7s: She dabs it on her lower lip and presses her lips together. Small surprised smile. Mina says: "하나도 안 끈적여."
 7–10s: She reaches toward the phone. Mina says: "링크는 나중에, 안녕!"
 
+Each line is spoken once, clearly, in the order written, by the person named.
+
 Sound: quiet room tone. No music.
 
 The recording stops mid-moment, with no final pose.

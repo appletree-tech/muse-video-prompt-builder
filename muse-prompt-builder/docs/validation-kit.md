@@ -39,7 +39,7 @@
   - @Image1: 여성 인물 사진 1장 (정면, 상반신)
   - @Image2: 립오일 제품 사진 1장
 
-### 버전 1: 템플릿 그대로 (간결 모드, 208단어)
+### 버전 1: 템플릿 그대로 (간결 모드, 222단어)
 
 아래를 그대로 Muse에 붙여 넣으세요.
 
@@ -53,6 +53,8 @@ Keep Mina from @Image1 exactly as shown: face, hair, body, outfit and accessorie
 0–2s: Mina leans into the lens holding the lip oil up next to her face. Mina says: "잠깐만, 이거 진짜 말해야 돼."
 2–7s: She twists the cap open, dabs a little on her lower lip and presses her lips together. A small surprised smile. Mina says: "하나도 안 끈적이는데 하루 종일 가."
 7–10s: She reaches toward the phone to stop recording. Mina says: "링크는 프로필에. 안녕!"
+
+Each line is spoken once, clearly, in the order written, by the person named.
 
 Sound: quiet room tone. No music.
 
@@ -102,6 +104,8 @@ Keep Mina from @Image1 exactly as shown: face, hair, body, outfit and accessorie
 0–2s: Mina leans into the lens holding the lip oil up next to her face. Mina says: "잠깐만, 이거 진짜 말해야 돼."
 2–7s: She twists the cap open, dabs a little on her lower lip and presses her lips together. A small surprised smile. Mina says: "하나도 안 끈적이는데 하루 종일 가."
 7–10s: She reaches toward the phone to stop recording. Mina says: "링크는 프로필에. 안녕!"
+
+Each line is spoken once, clearly, in the order written, by the person named.
 
 Sound: quiet room tone. No music.
 
