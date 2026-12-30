@@ -45,6 +45,10 @@ function referencedOptions(s: FormState): [CatalogKey, string][] {
 }
 
 describe('presets', () => {
+  it('recommends flesh-out only where validation showed a clear gain', () => {
+    expect(PRESETS.filter((p) => p.recommendExpand).map((p) => p.id)).toEqual(['productAd', 'danceTrend', 'animeMv'])
+  })
+
   it('has the five planned presets', () => {
     expect(PRESETS.map((p) => p.id)).toEqual([
       'ugcTalkingHead',

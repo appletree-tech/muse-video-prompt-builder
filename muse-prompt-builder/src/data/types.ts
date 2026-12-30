@@ -142,6 +142,12 @@ export interface Preset {
     format: FormState['format']
   }
   timeline: BeatTemplate[]
+  /**
+   * Show the flesh-out instruction as the recommended next step.
+   * Validation (docs/validation-results.md): it helped clearly on the anime MV run,
+   * barely on the talking-head run.
+   */
+  recommendExpand: boolean
   /** Form groups shown expanded; the rest start collapsed. */
   openGroups: FormGroupId[]
 }
