@@ -26,6 +26,7 @@ import { newId } from '../data/defaults'
 import {
   DURATION_MAX,
   DURATION_MIN,
+  MAX_REFERENCE_AUDIOS,
   MAX_REFERENCE_IMAGES,
   MAX_REFERENCE_VIDEOS,
   RATIOS,
@@ -218,7 +219,13 @@ export function Form(props: { state: FormState; update: Update; openGroups: Form
                       </select>
                     )}
                   </Field>
-                  <TextInput label={UI.name} placeholder={UI.namePlaceholder} value={r.name} onChange={(v) => update((d) => void (d.references[i].name = v))} />
+                  <TextInput
+                    label={UI.name}
+                    placeholder={UI.namePlaceholder}
+                    help={r.role === 'voice' ? UI.refTipVoice : undefined}
+                    value={r.name}
+                    onChange={(v) => update((d) => void (d.references[i].name = v))}
+                  />
                 </div>
                 {NOTE_ROLES.includes(r.role) && (
                   <TextInput
@@ -235,7 +242,7 @@ export function Form(props: { state: FormState; update: Update; openGroups: Form
           <button
             type="button"
             data-add="references"
-            disabled={s.references.length >= MAX_REFERENCE_IMAGES + MAX_REFERENCE_VIDEOS}
+            disabled={s.references.length >= MAX_REFERENCE_IMAGES + MAX_REFERENCE_VIDEOS + MAX_REFERENCE_AUDIOS}
             onClick={() => {
               const id = newId()
               focusAfterRender(firstControl(id))

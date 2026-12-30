@@ -34,6 +34,8 @@ export const DIALOGUE_SPLIT_WARN_SECONDS = 20
 export const MAX_REFERENCE_IMAGES = 20
 /** Official limit on reference videos per request. */
 export const MAX_REFERENCE_VIDEOS = 5
+/** Official limit on reference audio clips per request. */
+export const MAX_REFERENCE_AUDIOS = 5
 /** With a motion reference the guide advises a short prompt (and several takes). */
 export const MOTION_PROMPT_MAX_WORDS = 120
 /** Official guide: past about 20 s, clips are steadier split, with or without dialogue. */
@@ -61,9 +63,19 @@ export const LINE_OVERRUN_SECONDS = 0.5
 export type PovId = 'selfie' | 'proppedPhone' | 'friendFilming' | 'firstPerson' | 'cinematic'
 export const PHONE_POVS: PovId[] = ['selfie', 'proppedPhone', 'friendFilming', 'firstPerson']
 
-export type ReferenceRole = 'character' | 'product' | 'place' | 'firstFrame' | 'lastFrame' | 'screen' | 'motion' | 'cameraMove'
-/** Media type of a reference; each kind has its own @tag count (@Image1, @Video1). */
-export type ReferenceKind = 'image' | 'video'
+export type ReferenceRole =
+  | 'character'
+  | 'product'
+  | 'place'
+  | 'firstFrame'
+  | 'lastFrame'
+  | 'screen'
+  | 'motion'
+  | 'cameraMove'
+  | 'voice'
+  | 'soundtrack'
+/** Media type of a reference; each kind has its own @tag count (@Image1, @Video1, @Audio1). */
+export type ReferenceKind = 'image' | 'video' | 'audio'
 
 export interface ReferenceItem {
   id: string

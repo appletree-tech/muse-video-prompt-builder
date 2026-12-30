@@ -415,12 +415,30 @@ describe('video references', () => {
     }
     await user.type(refs.getAllByLabelText('Name')[0], 'Jiwoo')
     const groups = [...refs.getAllByLabelText('Role')[1].querySelectorAll('optgroup')].map((g) => g.label)
-    expect(groups).toEqual(['Image', 'Video'])
+    expect(groups).toEqual(['Image', 'Video', 'Audio'])
     expect(refs.getAllByRole('listitem').map((li) => li.querySelector('strong')?.textContent)).toEqual(['@Image1', '@Video1'])
     expect(refs.getByRole('button', { name: 'Remove @Video1' })).toBeTruthy()
     expect(refs.queryAllByLabelText('Extra detail (optional)')).toHaveLength(1) // only the character
     expect(promptText()).toContain('Jiwoo performs the dance from @Video1')
     const attach = within(screen.getByRole('heading', { name: 'Attach in Muse in this order, per kind' }).closest('section')!)
     expect(attach.getAllByRole('listitem').map((li) => li.querySelector('code')?.textContent)).toEqual(['@Image1', '@Video1'])
+  })
+})
+
+describe('audio references', () => {
+  it("ties a voice to the speaker's first line and lists @Audio1 to attach", async () => {
+    const user = setup()
+    await user.click(screen.getByRole('button', { name: /^UGC talking head/ }))
+    const refs = await openGroup(user, 'References')
+    await user.click(refs.getByRole('button', { name: /Add reference/ }))
+    await user.type(refs.getByLabelText('Name'), 'Mina')
+    await user.click(refs.getByRole('button', { name: /Add reference/ }))
+    await user.selectOptions(refs.getAllByLabelText('Role')[1], 'voice')
+    expect(refs.getByText(/Use the exact speaker name from the timeline/)).toBeTruthy()
+    await user.type(refs.getAllByLabelText('Name')[1], 'Mina')
+    await user.type((await openGroup(user, 'Timeline')).getAllByLabelText('Line')[0], 'Hi!')
+    expect(promptText()).toContain('Mina speaks with the voice of @Audio1 and says: "Hi!"')
+    const attach = within(screen.getByRole('heading', { name: 'Attach in Muse in this order, per kind' }).closest('section')!)
+    expect(attach.getAllByRole('listitem').map((li) => li.querySelector('code')?.textContent)).toEqual(['@Image1', '@Audio1'])
   })
 })

@@ -9,6 +9,7 @@ import { PRESETS } from '../data/presets'
 import {
   DURATION_MAX,
   DURATION_MIN,
+  MAX_REFERENCE_AUDIOS,
   MAX_REFERENCE_IMAGES,
   MAX_REFERENCE_VIDEOS,
   RATIOS,
@@ -143,7 +144,7 @@ export function sanitizeState(raw: unknown): FormState | null {
       continuous: bool(format.continuous, d.format.continuous),
     },
     situation: text(raw.situation),
-    references: list(raw.references, MAX_REFERENCE_IMAGES + MAX_REFERENCE_VIDEOS)
+    references: list(raw.references, MAX_REFERENCE_IMAGES + MAX_REFERENCE_VIDEOS + MAX_REFERENCE_AUDIOS)
       .map(obj)
       .filter((r) => ROLE_IDS.includes(r.role as ReferenceRole))
       .map((r) => ({ id: newId(), role: r.role as ReferenceRole, name: text(r.name), note: text(r.note) })),

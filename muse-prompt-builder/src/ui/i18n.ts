@@ -93,8 +93,12 @@ export const UI = {
   situationPlaceholder: L('예: 퇴근하고 막 집에 와서, 새로 산 립오일 얘기를 팔로워에게 하려고 폰을 켠 순간', 'e.g. She just got home and grabs her phone to tell followers about a new lip oil'),
   // references
   refHelp: L(
-    '앱에는 이미지나 영상을 올리지 않아요. 여기에는 역할과 이름만 적고, 실제 파일은 Muse에서 종류별로 같은 순서로 첨부하세요. 태그는 종류마다 1부터 세요(@Image1, @Video1).',
-    'Nothing is uploaded here. Set the role and name, then attach the files in Muse in the same order for each kind. Tags count from 1 per kind (@Image1, @Video1).',
+    '앱에는 이미지, 영상, 오디오를 올리지 않아요. 여기에는 역할과 이름만 적고, 실제 파일은 Muse에서 종류별로 같은 순서로 첨부하세요. 태그는 종류마다 1부터 세요(@Image1, @Video1, @Audio1).',
+    'Nothing is uploaded here. Set the role and name, then attach the files in Muse in the same order for each kind. Tags count from 1 per kind (@Image1, @Video1, @Audio1).',
+  ),
+  refTipVoice: L(
+    '이름을 대사의 화자 이름과 똑같이 쓰세요(예: Mina). 그 화자의 첫 대사에 이 목소리가 연결돼요. 10~12초 길이에 한 사람 목소리만 있는 클립이 가장 좋아요.',
+    'Use the exact speaker name from the timeline (e.g. Mina); that speaker’s first line gets this voice. A 10–12 second clip with one voice works best.',
   ),
   refTipMotion: L(
     '트렌드 원본 영상이 있으면 역할을 "모션"으로 두고 추가하세요. 동작과 타이밍은 영상이 정하니 구간 설명은 짧게 써도 돼요.',
@@ -196,7 +200,11 @@ export const UI = {
   ),
 } satisfies Record<string, Localized>
 
-export const REFERENCE_KIND_LABELS: Record<ReferenceKind, Localized> = { image: L('이미지', 'Image'), video: L('영상', 'Video') }
+export const REFERENCE_KIND_LABELS: Record<ReferenceKind, Localized> = {
+  image: L('이미지', 'Image'),
+  video: L('영상', 'Video'),
+  audio: L('오디오', 'Audio'),
+}
 
 export const VARIANT_TEXT = {
   changed: (n: number) => L(`A와 다른 줄 ${n}개 (형광펜 표시)`, `${n} ${n === 1 ? 'line differs' : 'lines differ'} from A (highlighted)`),

@@ -157,7 +157,7 @@ describe('research checks', () => {
 })
 
 describe('warning definitions', () => {
-  const params = { index: 2, count: 3, duration: 12, length: 33000, end: 8, rest: 2, from: 2, to: 5, start: 2, need: 3, have: 2, words: 300, phrases: '"x"', size: '720×1280' }
+  const params = { index: 2, count: 3, duration: 12, length: 33000, end: 8, rest: 2, from: 2, to: 5, start: 2, need: 3, have: 2, words: 300, phrases: '"x"', size: '720×1280', tag: '@Audio1', name: 'Mina' }
   for (const [code, def] of Object.entries(WARNING_DEFS)) {
     it(`${code}: both locales and a source`, () => {
       const m = def.message({ ...params, optionKo: 'x', optionEn: 'x', styleKo: 'x', styleEn: 'x', endingKo: 'x', endingEn: 'x', scriptKo: 'x', scriptEn: 'x', languageKo: 'x', languageEn: 'x', prompt: 'x' })

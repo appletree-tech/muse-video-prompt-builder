@@ -240,10 +240,13 @@ export const REFERENCE_ROLES: { id: ReferenceRole; kind: ReferenceKind; label: L
   // Video references (official guide §6 motion reference, §3 camera move): roles only, files stay in Muse.
   { id: 'motion', kind: 'video', label: L('모션 (동작과 타이밍)', 'Motion (moves and timing)'), defaultName: 'the dance' },
   { id: 'cameraMove', kind: 'video', label: L('카메라 무브 (프레이밍과 움직임)', 'Camera move (framing and movement)'), defaultName: 'the camera move' },
+  // Audio references (official guide §4): a voice bound to a speaker's lines, or audio copied as is.
+  { id: 'voice', kind: 'audio', label: L('목소리 (화자의 목소리)', 'Voice (a speaker’s voice)'), defaultName: 'the speaker' },
+  { id: 'soundtrack', kind: 'audio', label: L('사운드트랙 (그대로 쓸 음원)', 'Soundtrack (audio used as is)'), defaultName: 'the soundtrack' },
 ]
 
-/** Tag word per kind: @Image1, @Video1. */
-export const KIND_TAG: Record<ReferenceKind, string> = { image: 'Image', video: 'Video' }
+/** Tag word per kind, in the order Muse lists them: @Image1, @Video1, @Audio1. */
+export const KIND_TAG: Record<ReferenceKind, string> = { image: 'Image', video: 'Video', audio: 'Audio' }
 export const REFERENCE_KINDS = Object.keys(KIND_TAG) as ReferenceKind[]
 
 export const kindOf = (role: ReferenceRole): ReferenceKind => REFERENCE_ROLES.find((r) => r.id === role)!.kind
