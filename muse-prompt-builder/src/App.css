@@ -48,7 +48,7 @@
   padding: 5px 12px;
 }
 .segmented button.on {
-  background: var(--accent);
+  background: var(--accent-strong);
   color: #fff;
 }
 
@@ -321,7 +321,7 @@
   font-size: 0.75rem;
   font-weight: 700;
   color: #fff;
-  background: var(--accent);
+  background: var(--accent-strong);
   border-radius: 999px;
   padding: 1px 7px;
 }
@@ -330,6 +330,18 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+.manual-copy {
+  display: grid;
+  gap: 6px;
+}
+.copy-failed {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--error);
+}
+.manual-copy textarea {
+  font: 12px/1.5 var(--mono);
 }
 
 .footer {

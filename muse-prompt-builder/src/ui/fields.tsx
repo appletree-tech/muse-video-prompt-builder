@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react'
+import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { Localized, Option } from '../data/types'
 import { UI, useT } from './i18n'
 
@@ -141,5 +141,52 @@ export function Toggle(props: { label: Localized; checked: boolean; onChange: (v
       <input type="checkbox" checked={props.checked} onChange={(e) => props.onChange(e.target.checked)} />
       <span>{t(props.label)}</span>
     </label>
+  )
+}
+
+/**
+ * Single-choice button group with the ARIA radio pattern: one Tab stop (the
+ * selected button), arrow keys and Home/End move the selection and the focus.
+ * Labels arrive translated; `lang` marks a label written in another language.
+ */
+export function Segmented<T extends string>(props: {
+  label: string
+  options: { value: T; label: string; lang?: string }[]
+  value: T
+  onChange: (value: T) => void
+}) {
+  const buttons = useRef<(HTMLButtonElement | null)[]>([])
+  const n = props.options.length
+  const selected = Math.max(0, props.options.findIndex((o) => o.value === props.value))
+  const select = (i: number) => {
+    const next = (i + n) % n
+    props.onChange(props.options[next].value)
+    buttons.current[next]?.focus()
+  }
+  const onKeyDown = (e: KeyboardEvent, i: number) => {
+    const target: Record<string, number> = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: n - 1 }
+    if (!(e.key in target)) return
+    e.preventDefault()
+    select(target[e.key])
+  }
+  return (
+    <div className="segmented" role="radiogroup" aria-label={props.label}>
+      {props.options.map((o, i) => (
+        <button
+          key={o.value}
+          ref={(el) => void (buttons.current[i] = el)}
+          type="button"
+          role="radio"
+          aria-checked={i === selected}
+          tabIndex={i === selected ? 0 : -1}
+          lang={o.lang}
+          className={i === selected ? 'on' : undefined}
+          onClick={() => props.onChange(o.value)}
+          onKeyDown={(e) => onKeyDown(e, i)}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
   )
 }

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
 import {
   ACTING_TONES,
   ANGLES,
@@ -36,9 +36,33 @@ import {
 } from '../data/types'
 import { appendBeat, resplitBeats } from '../engine/timeline'
 import { ChipMulti, Field, NumberInput, OptionSelect, Section, TextInput, Toggle } from './fields'
-import { GROUP_LABELS, UI, useT } from './i18n'
+import { GROUP_LABELS, ITEM_LABELS, UI, useT } from './i18n'
 
 export type Update = (fn: (draft: FormState) => void) => void
+
+/** Selector for the first form control of a list item rendered with `data-item={id}`. */
+const firstControl = (id: string) => ['select', 'input', 'textarea'].map((tag) => `[data-item="${id}"] ${tag}`).join(', ')
+
+/**
+ * Moves focus after the next render, e.g. to the item that takes a removed item's
+ * place, so keyboard and screen-reader users are not dropped back to the page start.
+ */
+function useFocusAfterRender(root: RefObject<HTMLElement | null>) {
+  const pending = useRef<string | null>(null)
+  useLayoutEffect(() => {
+    if (!pending.current) return
+    const target = root.current?.querySelector<HTMLElement>(pending.current)
+    pending.current = null
+    target?.focus()
+  })
+  return (selector: string) => void (pending.current = selector)
+}
+
+/** Focus target after removing item `i`: the next item, else the previous one, else the add button. */
+function afterRemove(list: { id: string }[], i: number, addButton: string): string {
+  const neighbour = list[i + 1] ?? list[i - 1]
+  return neighbour ? firstControl(neighbour.id) : `[data-add="${addButton}"]`
+}
 
 /** Drop camera choices that don't fit a newly chosen POV. */
 function applyPov(d: FormState, pov: PovId) {
@@ -60,9 +84,11 @@ export function Form(props: { state: FormState; update: Update; openGroups: Form
   )
   const lensOptions = optionsForPov('lens', s.pov)
   const textureOptions = optionsForPov('phoneTexture', s.pov)
+  const root = useRef<HTMLDivElement>(null)
+  const focusAfterRender = useFocusAfterRender(root)
 
   return (
-    <div className="form">
+    <div className="form" ref={root}>
       {S(
         'format',
         <div className="row">
@@ -109,10 +135,18 @@ export function Form(props: { state: FormState; update: Update; openGroups: Form
           <p className="help">{t(UI.refHelp)}</p>
           <ol className="list">
             {s.references.map((r, i) => (
-              <li key={r.id} className="card">
+              <li key={r.id} className="card" data-item={r.id}>
                 <div className="card-head">
                   <strong>@Image{i + 1}</strong>
-                  <button type="button" className="link" onClick={() => update((d) => void d.references.splice(i, 1))}>
+                  <button
+                    type="button"
+                    className="link"
+                    aria-label={t(ITEM_LABELS.removeReference(`@Image${i + 1}`))}
+                    onClick={() => {
+                      focusAfterRender(afterRemove(s.references, i, 'references'))
+                      update((d) => void d.references.splice(i, 1))
+                    }}
+                  >
                     {t(UI.remove)}
                   </button>
                 </div>
@@ -148,8 +182,13 @@ export function Form(props: { state: FormState; update: Update; openGroups: Form
           </ol>
           <button
             type="button"
+            data-add="references"
             disabled={s.references.length >= MAX_REFERENCE_IMAGES}
-            onClick={() => update((d) => void d.references.push({ id: newId(), role: 'character', name: '', note: '' }))}
+            onClick={() => {
+              const id = newId()
+              focusAfterRender(firstControl(id))
+              update((d) => void d.references.push({ id, role: 'character', name: '', note: '' }))
+            }}
           >
             + {t(UI.addReference)}
           </button>
@@ -218,7 +257,7 @@ export function Form(props: { state: FormState; update: Update; openGroups: Form
         </div>,
       )}
 
-      {S('timeline', <TimelineEditor state={s} update={update} />)}
+      {S('timeline', <TimelineEditor state={s} update={update} focusAfterRender={focusAfterRender} />)}
 
       {S(
         'performance',
@@ -244,7 +283,7 @@ export function Form(props: { state: FormState; update: Update; openGroups: Form
         <>
           <p className="help">{t(UI.ostHelp)}</p>
           {s.onScreenText.map((o, i) => (
-            <div key={o.id} className="row card">
+            <div key={o.id} className="row card" data-item={o.id}>
               <TextInput label={UI.ostText} value={o.text} onChange={(v) => update((d) => void (d.onScreenText[i].text = v))} />
               <TextInput label={UI.ostSurface} placeholder={UI.ostSurfacePlaceholder} value={o.surface} onChange={(v) => update((d) => void (d.onScreenText[i].surface = v))} />
               <Field label={UI.ostFrom}>
@@ -260,12 +299,28 @@ export function Form(props: { state: FormState; update: Update; openGroups: Form
                   />
                 )}
               </Field>
-              <button type="button" className="link" onClick={() => update((d) => void d.onScreenText.splice(i, 1))}>
+              <button
+                type="button"
+                className="link"
+                aria-label={t(ITEM_LABELS.removeText(i + 1))}
+                onClick={() => {
+                  focusAfterRender(afterRemove(s.onScreenText, i, 'onScreenText'))
+                  update((d) => void d.onScreenText.splice(i, 1))
+                }}
+              >
                 {t(UI.remove)}
               </button>
             </div>
           ))}
-          <button type="button" onClick={() => update((d) => void d.onScreenText.push({ id: newId(), text: '', surface: '', from: null }))}>
+          <button
+            type="button"
+            data-add="onScreenText"
+            onClick={() => {
+              const id = newId()
+              focusAfterRender(firstControl(id))
+              update((d) => void d.onScreenText.push({ id, text: '', surface: '', from: null }))
+            }}
+          >
             + {t(UI.addText)}
           </button>
         </>,
@@ -338,15 +393,15 @@ export function Form(props: { state: FormState; update: Update; openGroups: Form
   )
 }
 
-function TimelineEditor(props: { state: FormState; update: Update }) {
-  const { state: s, update } = props
+function TimelineEditor(props: { state: FormState; update: Update; focusAfterRender: (selector: string) => void }) {
+  const { state: s, update, focusAfterRender } = props
   const t = useT()
   return (
     <>
       <p className="help">{t(UI.timelineHelp)}</p>
       <ol className="list">
         {s.timeline.map((b, i) => (
-          <li key={b.id} className="card beat">
+          <li key={b.id} className="card beat" data-item={b.id}>
             <div className="card-head">
               <div className="times">
                 <Field label={UI.start}>
@@ -362,7 +417,15 @@ function TimelineEditor(props: { state: FormState; update: Update }) {
                 </Field>
                 <span className="unit">s</span>
               </div>
-              <button type="button" className="link" onClick={() => update((d) => void d.timeline.splice(i, 1))}>
+              <button
+                type="button"
+                className="link"
+                aria-label={t(ITEM_LABELS.removeBeat(i + 1))}
+                onClick={() => {
+                  focusAfterRender(afterRemove(s.timeline, i, 'timeline'))
+                  update((d) => void d.timeline.splice(i, 1))
+                }}
+              >
                 {t(UI.remove)}
               </button>
             </div>
@@ -377,7 +440,15 @@ function TimelineEditor(props: { state: FormState; update: Update }) {
         ))}
       </ol>
       <div className="row">
-        <button type="button" onClick={() => update((d) => void (d.timeline = appendBeat(d.timeline, d.format.duration)))}>
+        <button
+          type="button"
+          data-add="timeline"
+          onClick={() => {
+            const next = appendBeat(s.timeline, s.format.duration)
+            if (next.length > s.timeline.length) focusAfterRender(firstControl(next[next.length - 1].id))
+            update((d) => void (d.timeline = next))
+          }}
+        >
           + {t(UI.addBeat)}
         </button>
         <button type="button" title={t(UI.resplitHelp)} onClick={() => update((d) => void (d.timeline = resplitBeats(d.timeline, d.format.duration)))}>

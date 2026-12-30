@@ -1,8 +1,9 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { emptyFormState } from './data/defaults'
 import { PRESETS, applyPreset, getPreset } from './data/presets'
 import type { FormGroupId, FormState, Locale, PresetId } from './data/types'
 import { buildPrompt } from './engine/buildPrompt'
+import { Segmented } from './ui/fields'
 import { Form, type Update } from './ui/Form'
 import { Preview } from './ui/Preview'
 import { LocaleContext, UI, initialLocale } from './ui/i18n'
@@ -22,6 +23,12 @@ export default function App() {
   // Bumped on preset/reset so <details> sections remount with the preset's open state.
   const [formKey, setFormKey] = useState(0)
   const t = (v: { ko: string; en: string }) => v[locale]
+
+  // Screen readers and the browser follow the UI language (index.html starts as "ko").
+  useEffect(() => {
+    document.documentElement.lang = locale
+    document.title = UI.docTitle[locale]
+  }, [locale])
 
   const update: Update = useCallback((fn) => {
     setForm((prev) => {
@@ -60,13 +67,15 @@ export default function App() {
               </button>
             </>
           )}
-          <div className="segmented" role="radiogroup" aria-label="Language">
-            {(['ko', 'en'] as Locale[]).map((l) => (
-              <button key={l} type="button" role="radio" aria-checked={locale === l} className={locale === l ? 'on' : undefined} onClick={() => setLocale(l)}>
-                {l === 'ko' ? '한국어' : 'English'}
-              </button>
-            ))}
-          </div>
+          <Segmented<Locale>
+            label={t(UI.languageGroup)}
+            options={[
+              { value: 'ko', label: '한국어', lang: 'ko' },
+              { value: 'en', label: 'English', lang: 'en' },
+            ]}
+            value={locale}
+            onChange={setLocale}
+          />
         </div>
       </header>
 
