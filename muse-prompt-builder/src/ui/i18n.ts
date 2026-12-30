@@ -6,6 +6,8 @@ const L = (ko: string, en: string): Localized => ({ ko, en })
 export const UI = {
   appTitle: L('숏폼 영상 프롬프트 빌더', 'Short-form Video Prompt Builder'),
   appSubtitle: L('Meta Muse Video 2용 프롬프트를 항목별로 만들어요', 'Build Meta Muse Video 2 prompts field by field'),
+  docTitle: L('Muse Video 2 프롬프트 빌더', 'Muse Video 2 Prompt Builder'),
+  languageGroup: L('화면 언어', 'Interface language'),
   pickPreset: L('어떤 영상을 만들 건가요?', 'What are you making?'),
   blankStart: L('빈 폼으로 시작', 'Start from a blank form'),
   changePreset: L('프리셋 다시 고르기', 'Change preset'),
@@ -14,6 +16,8 @@ export const UI = {
   changeConfirm: L('입력한 내용이 사라져요. 프리셋을 다시 고를까요?', 'Your input will be lost. Pick a preset again?'),
   none: L('선택 안 함', 'None'),
   preview: L('프롬프트 미리보기', 'Prompt preview'),
+  skipToPreview: L('미리보기로 건너뛰기', 'Skip to the preview'),
+  viewPreview: L('미리보기 보기', 'View preview'),
   copyPrompt: L('프롬프트 복사', 'Copy prompt'),
   copyRefine: L('다듬기 지시문 복사', 'Copy refine instruction'),
   copyExpand: L('살 붙이기 지시문 복사', 'Copy flesh-out instruction'),
@@ -23,6 +27,15 @@ export const UI = {
     'For this kind of video, the flesh-out step usually helps: in testing it got coworker outfits, props and per-beat camera right more often.',
   ),
   copied: L('복사했어요', 'Copied'),
+  copiedPrompt: L('프롬프트를 복사했어요.', 'Prompt copied.'),
+  copiedRefine: L('다듬기 지시문을 복사했어요.', 'Refine instruction copied.'),
+  copiedExpand: L('살 붙이기 지시문을 복사했어요.', 'Flesh-out instruction copied.'),
+  copyFailed: L(
+    '복사하지 못했어요. 아래 칸의 내용을 선택해 두었으니 Ctrl+C(Mac은 ⌘C)를 누르거나 길게 눌러 복사하세요.',
+    'Couldn’t copy. The text is selected in the box below: press Ctrl+C (⌘C on a Mac) or long-press to copy it.',
+  ),
+  manualCopy: L('직접 복사할 내용', 'Text to copy by hand'),
+  promptText: L('생성된 프롬프트', 'Generated prompt'),
   refineHelp: L(
     '지시문을 ChatGPT, Claude, Gemini 같은 챗봇에 붙여 넣으세요. 다듬기는 문장을 그대로 두고 연결만 매끄럽게 하고, 살 붙이기는 구간마다 동작, 카메라, 소리 디테일을 채워요.',
     'Paste an instruction into ChatGPT, Claude, Gemini or similar. Refine keeps your wording and smooths it; flesh-out adds per-beat action, camera and sound detail.',
@@ -68,6 +81,8 @@ export const UI = {
   ),
   hideSheet: L('설정화의 회색 배경, 여러 각도, 그리드가 화면에 나오지 않게', 'Keep sheet backgrounds, multiple views and grids off screen'),
   remove: L('삭제', 'Remove'),
+  moveUp: L('위로', 'Up'),
+  moveDown: L('아래로', 'Down'),
   // scene
   location: L('장소', 'Location'),
   locationPlaceholder: L('예: 생활감 있는 작은 원룸', 'e.g. a small lived-in studio apartment'),
@@ -145,6 +160,17 @@ export const UI = {
     'Nothing you type leaves this browser or is saved.',
   ),
 } satisfies Record<string, Localized>
+
+/** Labels that name the item a button acts on, so each button reads differently. */
+export const ITEM_LABELS = {
+  removeReference: (tag: string) => L(`${tag} 삭제`, `Remove ${tag}`),
+  removeBeat: (n: number) => L(`${n}번 구간 삭제`, `Remove beat ${n}`),
+  removeText: (n: number) => L(`문구 ${n} 삭제`, `Remove text ${n}`),
+  moveReferenceUp: (tag: string) => L(`${tag} 위로 이동`, `Move ${tag} up`),
+  moveReferenceDown: (tag: string) => L(`${tag} 아래로 이동`, `Move ${tag} down`),
+  moveBeatUp: (n: number) => L(`${n}번 구간 내용 위로 이동`, `Move beat ${n} content up`),
+  moveBeatDown: (n: number) => L(`${n}번 구간 내용 아래로 이동`, `Move beat ${n} content down`),
+}
 
 export const GROUP_LABELS: Record<FormGroupId, Localized> = {
   format: L('기본 설정', 'Basics'),

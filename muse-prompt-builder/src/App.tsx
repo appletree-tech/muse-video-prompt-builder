@@ -1,8 +1,10 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { emptyFormState } from './data/defaults'
 import { PRESETS, applyPreset, getPreset } from './data/presets'
 import type { FormGroupId, FormState, Locale, PresetId } from './data/types'
 import { buildPrompt } from './engine/buildPrompt'
+import { Segmented } from './ui/fields'
+import { focusPreview, PREVIEW_HEADING_ID } from './ui/focus'
 import { Form, type Update } from './ui/Form'
 import { Preview } from './ui/Preview'
 import { LocaleContext, UI, initialLocale } from './ui/i18n'
@@ -19,9 +21,17 @@ const ALWAYS_OPEN: FormGroupId[] = ['format', 'pov']
 export default function App() {
   const [locale, setLocale] = useState<Locale>(initialLocale)
   const [form, setForm] = useState<FormState | null>(null)
+  // The form as it was when the preset was picked; anything else is unsaved input.
+  const [baseline, setBaseline] = useState<string | null>(null)
   // Bumped on preset/reset so <details> sections remount with the preset's open state.
   const [formKey, setFormKey] = useState(0)
   const t = (v: { ko: string; en: string }) => v[locale]
+
+  // Screen readers and the browser follow the UI language (index.html starts as "ko").
+  useEffect(() => {
+    document.documentElement.lang = locale
+    document.title = UI.docTitle[locale]
+  }, [locale])
 
   const update: Update = useCallback((fn) => {
     setForm((prev) => {
@@ -32,17 +42,59 @@ export default function App() {
     })
   }, [])
 
+  // Where focus goes after the screen changes: the first form group after a preset
+  // pick or reset, the picker heading after "Change preset". Otherwise it would fall
+  // back to <body> and keyboard users would start over from the top.
+  const pendingFocus = useRef<string | null>(null)
+  useEffect(() => {
+    if (!pendingFocus.current) return
+    document.querySelector<HTMLElement>(pendingFocus.current)?.focus()
+    pendingFocus.current = null
+  }, [form, formKey])
+
   const start = (id: PresetId | null) => {
-    setForm(id ? applyPreset(id) : emptyFormState())
+    const next = id ? applyPreset(id) : emptyFormState()
+    setForm(next)
+    setBaseline(JSON.stringify(next))
     setFormKey((k) => k + 1)
+    pendingFocus.current = '.workspace .section > summary'
+  }
+  const backToPicker = () => {
+    setForm(null)
+    pendingFocus.current = '.picker h2'
   }
 
   const result = useMemo(() => (form ? buildPrompt(form) : null), [form])
+
+  // Nothing is stored, so ask before a reload or tab close throws away input.
+  // The browser shows its own wording and only asks after the user interacted.
+  const dirty = useMemo(() => form !== null && JSON.stringify(form) !== baseline, [form, baseline])
+  useEffect(() => {
+    if (!dirty) return
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault()
+      e.returnValue = true // older browsers
+    }
+    window.addEventListener('beforeunload', onBeforeUnload)
+    return () => window.removeEventListener('beforeunload', onBeforeUnload)
+  }, [dirty])
   const openGroups = form?.presetId ? [...ALWAYS_OPEN, ...getPreset(form.presetId).openGroups] : ALL_GROUPS
   const presetLabel = form?.presetId ? t(getPreset(form.presetId).label) : t(UI.blankStart)
 
   return (
     <LocaleContext.Provider value={locale}>
+      {form && (
+        <a
+          className="skip-link"
+          href={`#${PREVIEW_HEADING_ID}`}
+          onClick={(e) => {
+            e.preventDefault() // no #fragment in the address bar
+            focusPreview()
+          }}
+        >
+          {t(UI.skipToPreview)}
+        </a>
+      )}
       <header className="topbar">
         <div>
           <h1>{t(UI.appTitle)}</h1>
@@ -52,7 +104,7 @@ export default function App() {
           {form && (
             <>
               <span className="badge">{presetLabel}</span>
-              <button type="button" onClick={() => confirm(t(UI.changeConfirm)) && setForm(null)}>
+              <button type="button" onClick={() => confirm(t(UI.changeConfirm)) && backToPicker()}>
                 {t(UI.changePreset)}
               </button>
               <button type="button" onClick={() => confirm(t(UI.resetConfirm)) && start(form.presetId)}>
@@ -60,19 +112,21 @@ export default function App() {
               </button>
             </>
           )}
-          <div className="segmented" role="radiogroup" aria-label="Language">
-            {(['ko', 'en'] as Locale[]).map((l) => (
-              <button key={l} type="button" role="radio" aria-checked={locale === l} className={locale === l ? 'on' : undefined} onClick={() => setLocale(l)}>
-                {l === 'ko' ? '한국어' : 'English'}
-              </button>
-            ))}
-          </div>
+          <Segmented<Locale>
+            label={t(UI.languageGroup)}
+            options={[
+              { value: 'ko', label: '한국어', lang: 'ko' },
+              { value: 'en', label: 'English', lang: 'en' },
+            ]}
+            value={locale}
+            onChange={setLocale}
+          />
         </div>
       </header>
 
       {!form || !result ? (
         <main className="picker">
-          <h2>{t(UI.pickPreset)}</h2>
+          <h2 tabIndex={-1}>{t(UI.pickPreset)}</h2>
           <div className="preset-grid">
             {PRESETS.map((p) => (
               <button key={p.id} type="button" className="preset-card" onClick={() => start(p.id)}>
