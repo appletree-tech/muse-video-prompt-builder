@@ -3,7 +3,10 @@
 
 import type { ReferenceRole } from './types'
 
-/** Per-role sentence that tells the model what a reference is for. `{ref}` = "Name from @ImageN". */
+/**
+ * Per-role sentence that tells the model what a reference is for. `{ref}` = "Name from @ImageN";
+ * `{subject}` = the first character's name, or "The person".
+ */
 export const REFERENCE_ROLE_SENTENCE: Record<ReferenceRole, string> = {
   character: 'Keep {ref} exactly as shown: face, hair, body, outfit and accessories stay the same throughout.',
   product: 'Keep {ref} exactly as shown: shape, scale, color, materials and printed lettering stay unchanged throughout.',
@@ -11,6 +14,11 @@ export const REFERENCE_ROLE_SENTENCE: Record<ReferenceRole, string> = {
   firstFrame: 'Open on {ref} as the exact first frame.',
   lastFrame: 'End on {ref} as the exact last frame.',
   screen: 'Use {ref} for the screen content only; it stays exactly as shown.',
+  motion: '{subject} performs {ref}, following its moves, timing and body positions.',
+  cameraMove: 'Copy the camera move and framing of {ref}; the people and the place come from this prompt and the image references.',
+  // Audio is tied in elsewhere: a voice in its speaker's first line, a soundtrack on the last line.
+  voice: '',
+  soundtrack: '',
 }
 
 /** Line for the closing References list. `{tag}` = "@ImageN", `{name}` = reference name. */
@@ -21,7 +29,16 @@ export const REFERENCE_LIST_LINE: Record<ReferenceRole, string> = {
   firstFrame: '{tag}: the first frame.',
   lastFrame: '{tag}: the last frame.',
   screen: '{tag}: {name}, screen content only.',
+  motion: '{tag}: {name}, motion only.',
+  cameraMove: '{tag}: {name}, camera move and framing only.',
+  voice: '{tag}: the voice of {name}.',
+  soundtrack: '{tag}: {name}, the soundtrack, unchanged.',
 }
+
+/** First line of a speaker with a voice reference (official guide §4 pattern). */
+export const VOICE_LINE = '{speaker} speaks with the voice of {tag} and says: "{line}"'
+/** Audio copy, on its own final line (official guide §4 template). */
+export const SOUNDTRACK_LINE = 'Use {tag} as the unchanged soundtrack.'
 
 export const HIDE_SHEET_LAYOUT =
   'The reference sheets are for identity only; their grey background, multiple views and grid lines never appear on screen.'

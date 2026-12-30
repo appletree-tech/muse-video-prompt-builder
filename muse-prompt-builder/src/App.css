@@ -52,6 +52,23 @@
   color: #fff;
 }
 
+/* ---------- share-link notice ---------- */
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+}
+.notice.failed {
+  background: var(--error-soft);
+  color: var(--error);
+}
+
 /* ---------- preset picker ---------- */
 .picker {
   display: grid;
@@ -267,7 +284,8 @@
   font-size: 0.9rem;
   margin-bottom: 6px;
 }
-.prompt {
+.prompt,
+.variant-prompt {
   margin: 0;
   background: var(--code-bg);
   color: var(--code-text);
@@ -407,6 +425,54 @@
     font-size: 0.8rem;
     font-weight: 700;
   }
+}
+
+/* ---------- A/B variants ---------- */
+.variants {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+.variants > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.variants-body {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tabs [role='tab'] {
+  font-size: 0.88rem;
+}
+.tabs [role='tab'].on {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+  color: #fff;
+}
+.tabs .count {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.variant-panel {
+  display: grid;
+  gap: 8px;
+}
+.variant-prompt {
+  max-height: 40vh;
+}
+.variant-prompt mark {
+  background: #fde68a;
+  color: #1d1b22;
 }
 
 .footer {

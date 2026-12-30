@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { FormGroupId, Locale, Localized } from '../data/types'
+import type { FormGroupId, Locale, Localized, ReferenceKind } from '../data/types'
 
 const L = (ko: string, en: string): Localized => ({ ko, en })
 
@@ -30,6 +30,37 @@ export const UI = {
   copiedPrompt: L('프롬프트를 복사했어요.', 'Prompt copied.'),
   copiedRefine: L('다듬기 지시문을 복사했어요.', 'Refine instruction copied.'),
   copiedExpand: L('살 붙이기 지시문을 복사했어요.', 'Flesh-out instruction copied.'),
+  copyShare: L('공유 링크 복사', 'Copy share link'),
+  copiedShare: L('공유 링크를 복사했어요.', 'Share link copied.'),
+  shareHelp: L(
+    '공유 링크에는 입력한 내용이 그대로 들어 있어요. 보여 줄 사람에게만 보내세요. 내용은 주소의 # 뒤에만 담겨 서버로 가지 않고, 앱은 아무것도 저장하지 않아요.',
+    'A share link holds everything you entered, so send it only to people who should see it. It lives after the # in the address, which never reaches a server, and the app stores nothing.',
+  ),
+  shareTooLong: L('입력이 너무 길어서 링크로 만들 수 없어요.', 'This form is too long to fit in a link.'),
+  shareUnsupported: L('이 브라우저에서는 공유 링크를 만들 수 없어요.', 'This browser can’t make share links.'),
+  shareOpening: L('공유 링크를 여는 중…', 'Opening the share link…'),
+  shareLoaded: L(
+    '공유 링크에서 불러왔어요. 다른 사람이 쓴 내용이니 복사하기 전에 확인하세요. 주소창의 링크 내용은 지웠어요.',
+    'Loaded from a share link. Someone else wrote this, so check it before you copy. The link data was cleared from the address bar.',
+  ),
+  shareFailed: L(
+    '공유 링크를 읽지 못했어요. 링크가 잘렸거나 다른 버전에서 만든 것일 수 있어요.',
+    'Couldn’t read this share link. It may be cut off or come from another version.',
+  ),
+  shareReplaceConfirm: L('공유 링크를 열면 지금 입력한 내용이 바뀌어요. 열까요?', 'Opening the share link replaces what you entered. Open it?'),
+  dismiss: L('닫기', 'Dismiss'),
+  variantsTitle: L('A/B 변형과 테스트 시트', 'A/B variants and test sheet'),
+  variantsHelp: L(
+    '한 항목만 바꾼 변형을 만들어 각각 여러 번 생성해 비교하세요. 같은 프롬프트도 결과가 매번 달라서 한 번으로는 판단하기 어려워요.',
+    'Change one setting, then generate each version a few times. The same prompt gives a different video every time, so one take says little.',
+  ),
+  variantAxis: L('바꿀 항목', 'Setting to vary'),
+  variantValues: L('비교할 값 (최대 3개)', 'Values to compare (up to 3)'),
+  variantNoChoices: L('이 항목은 지금 설정에서는 프롬프트를 바꾸지 않아요.', 'With the current form, this setting does not change the prompt.'),
+  variantBase: L('A는 지금 폼 그대로예요.', 'A is the form as it is.'),
+  variantTakes: L('변형마다 생성 횟수', 'Takes per variant'),
+  copySheet: L('테스트 시트 복사', 'Copy test sheet'),
+  copiedSheet: L('테스트 시트를 복사했어요.', 'Test sheet copied.'),
   copyFailed: L(
     '복사하지 못했어요. 아래 칸의 내용을 선택해 두었으니 Ctrl+C(Mac은 ⌘C)를 누르거나 길게 눌러 복사하세요.',
     'Couldn’t copy. The text is selected in the box below: press Ctrl+C (⌘C on a Mac) or long-press to copy it.',
@@ -40,7 +71,7 @@ export const UI = {
     '지시문을 ChatGPT, Claude, Gemini 같은 챗봇에 붙여 넣으세요. 다듬기는 문장을 그대로 두고 연결만 매끄럽게 하고, 살 붙이기는 구간마다 동작, 카메라, 소리 디테일을 채워요.',
     'Paste an instruction into ChatGPT, Claude, Gemini or similar. Refine keeps your wording and smooths it; flesh-out adds per-beat action, camera and sound detail.',
   ),
-  attachTitle: L('Muse에서 이 순서로 이미지를 첨부하세요', 'Attach images in Muse in this order'),
+  attachTitle: L('Muse에서 종류별로 이 순서대로 첨부하세요', 'Attach in Muse in this order, per kind'),
   charCount: L('글자 수', 'Characters'),
   wordCount: L('단어', 'words'),
   warnings: L('확인할 점', 'Things to check'),
@@ -62,8 +93,16 @@ export const UI = {
   situationPlaceholder: L('예: 퇴근하고 막 집에 와서, 새로 산 립오일 얘기를 팔로워에게 하려고 폰을 켠 순간', 'e.g. She just got home and grabs her phone to tell followers about a new lip oil'),
   // references
   refHelp: L(
-    '앱에는 이미지를 올리지 않아요. 여기에는 역할과 이름만 적고, 실제 이미지는 Muse에서 같은 순서로 첨부하세요.',
-    'Images are not uploaded here. Set the role and name, then attach the images in Muse in the same order.',
+    '앱에는 이미지, 영상, 오디오를 올리지 않아요. 여기에는 역할과 이름만 적고, 실제 파일은 Muse에서 종류별로 같은 순서로 첨부하세요. 태그는 종류마다 1부터 세요(@Image1, @Video1, @Audio1).',
+    'Nothing is uploaded here. Set the role and name, then attach the files in Muse in the same order for each kind. Tags count from 1 per kind (@Image1, @Video1, @Audio1).',
+  ),
+  refTipVoice: L(
+    '이름을 대사의 화자 이름과 똑같이 쓰세요(예: Mina). 그 화자의 첫 대사에 이 목소리가 연결돼요. 10~12초 길이에 한 사람 목소리만 있는 클립이 가장 좋아요.',
+    'Use the exact speaker name from the timeline (e.g. Mina); that speaker’s first line gets this voice. A 10–12 second clip with one voice works best.',
+  ),
+  refTipMotion: L(
+    '트렌드 원본 영상이 있으면 역할을 "모션"으로 두고 추가하세요. 동작과 타이밍은 영상이 정하니 구간 설명은 짧게 써도 돼요.',
+    'Have the original trend video? Add it with the "Motion" role; the video sets the moves and timing, so the beats can stay short.',
   ),
   addReference: L('참조 추가', 'Add reference'),
   role: L('역할', 'Role'),
@@ -156,10 +195,33 @@ export const UI = {
   customExclusions: L('직접 쓰는 제외 항목', 'Custom exclusions'),
   customExclusionsPlaceholder: L('가능하면 원하는 상태로 쓰세요. 예: "파란 정장을 입고"', 'Prefer describing what you want, e.g. "in a blue suit"'),
   footer: L(
-    '입력한 내용은 이 브라우저 밖으로 보내지 않고, 저장하지도 않아요.',
-    'Nothing you type leaves this browser or is saved.',
+    '입력한 내용은 저장하지 않고 이 브라우저 밖으로 보내지 않아요. "공유 링크 복사"를 누르면 그 링크 안에만 담겨요.',
+    'Nothing you type is saved or leaves this browser. "Copy share link" puts it in that link only.',
   ),
 } satisfies Record<string, Localized>
+
+export const REFERENCE_KIND_LABELS: Record<ReferenceKind, Localized> = {
+  image: L('이미지', 'Image'),
+  video: L('영상', 'Video'),
+  audio: L('오디오', 'Audio'),
+}
+
+export const VARIANT_TEXT = {
+  changed: (n: number) => L(`A와 다른 줄 ${n}개 (형광펜 표시)`, `${n} ${n === 1 ? 'line differs' : 'lines differ'} from A (highlighted)`),
+  prompt: (letter: string) => L(`변형 ${letter} 프롬프트`, `Variant ${letter} prompt`),
+  copy: (letter: string) => L(`${letter} 복사`, `Copy ${letter}`),
+  copied: (letter: string) => L(`변형 ${letter} 프롬프트를 복사했어요.`, `Variant ${letter} prompt copied.`),
+  total: (variants: number, takes: number, seconds: number) =>
+    L(
+      `생성할 총 길이: 변형 ${variants}개 × ${takes}회 × ${seconds}초 = ${variants * takes * seconds}초`,
+      `Total to generate: ${variants} variants × ${takes} takes × ${seconds} s = ${variants * takes * seconds} s`,
+    ),
+}
+
+export const SHARE_TEXT = {
+  long: (chars: number) =>
+    L(`링크가 ${chars.toLocaleString()}자라 일부 메신저에서 잘릴 수 있어요.`, `At ${chars.toLocaleString()} characters, some messengers may cut this link.`),
+}
 
 /** Labels that name the item a button acts on, so each button reads differently. */
 export const ITEM_LABELS = {
@@ -175,7 +237,7 @@ export const ITEM_LABELS = {
 export const GROUP_LABELS: Record<FormGroupId, Localized> = {
   format: L('기본 설정', 'Basics'),
   situation: L('상황', 'Situation'),
-  references: L('참조 이미지', 'Reference images'),
+  references: L('참조', 'References'),
   scene: L('장소, 조명', 'Place and light'),
   pov: L('촬영 시점', 'Shooting POV'),
   camera: L('카메라', 'Camera'),

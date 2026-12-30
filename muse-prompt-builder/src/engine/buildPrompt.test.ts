@@ -378,6 +378,142 @@ describe('consistency warnings', () => {
   })
 })
 
+describe('video references', () => {
+  const dance = () => {
+    const s = applyPreset('danceTrend')
+    s.outputMode = 'concise'
+    s.references = [
+      { id: 'v', role: 'motion', name: 'the dance', note: 'ignored' },
+      { id: 'a', role: 'character', name: 'Jiwoo', note: 'grey hoodie' },
+      { id: 'b', role: 'place', name: 'the bedroom', note: '' },
+    ]
+    s.timeline[0].action = 'She steps back'
+    return s
+  }
+
+  it('numbers each kind from 1 and keeps images before videos', () => {
+    const r = buildPrompt(dance())
+    expect(r.attachOrder.map((a) => a.tag)).toEqual(['@Image1', '@Image2', '@Video1'])
+    expect(r.prompt).toContain('Keep Jiwoo from @Image1 exactly as shown')
+    expect(r.prompt).toContain('The whole scene takes place in the bedroom from @Image2.')
+    expect(r.prompt).toContain('Jiwoo performs the dance from @Video1, following its moves, timing and body positions.')
+    expect(r.prompt.indexOf('@Video1')).toBeGreaterThan(r.prompt.indexOf('@Image2'))
+    expect(r.prompt).not.toContain('ignored') // video roles have no note field
+  })
+
+  it('writes the References list and the camera-move sentence', () => {
+    const s = dance()
+    s.outputMode = 'detailed'
+    s.references.push({ id: 'c', role: 'cameraMove', name: 'the trend clip', note: '' })
+    const { prompt } = buildPrompt(s)
+    expect(prompt).toContain(
+      'Copy the camera move and framing of the trend clip from @Video2; the people and the place come from this prompt and the image references.',
+    )
+    expect(prompt).toContain('References:\n@Image1: Jiwoo, identity and outfit.\n@Image2: the bedroom, the location.\n@Video1: the dance, motion only.\n@Video2: the trend clip, camera move and framing only.')
+  })
+
+  it('falls back to "The person" when no character is named', () => {
+    const s = emptyFormState()
+    s.references = [{ id: 'v', role: 'motion', name: '', note: '' }]
+    expect(buildPrompt(s).prompt).toContain('The person performs the dance from @Video1')
+  })
+
+  it('warns about video limits, input rules, cast and long prompts with motion', () => {
+    const s = dance()
+    let c = codes(s)
+    expect(c).toContain('videoInputRules')
+    expect(buildPrompt(s).warnings.find((w) => w.code === 'videoInputRules')!.message.en).toContain('720×1280')
+    expect(c).not.toContain('castFromVideo')
+    expect(c).not.toContain('motionPromptLong')
+    s.outputMode = 'detailed' // the dance preset's detailed prompt runs past 120 words
+    expect(codes(s)).toContain('motionPromptLong')
+    s.references.push({ id: 'c', role: 'cameraMove', name: '', note: '' })
+    expect(codes(s)).toContain('castFromVideo')
+    s.references = Array.from({ length: 6 }, (_, i) => ({ id: `v${i}`, role: 'motion' as const, name: '', note: '' }))
+    c = codes(s)
+    expect(c).toContain('tooManyVideos')
+    expect(buildPrompt(s).warnings.find((w) => w.code === 'tooManyVideos')!.level).toBe('error')
+  })
+
+  it('counts the image limit over images only', () => {
+    const s = emptyFormState()
+    s.references = [
+      ...Array.from({ length: 20 }, (_, i) => ({ id: `i${i}`, role: 'character' as const, name: `P${i}`, note: '' })),
+      ...Array.from({ length: 3 }, (_, i) => ({ id: `v${i}`, role: 'motion' as const, name: '', note: '' })),
+    ]
+    expect(codes(s)).not.toContain('tooManyReferences')
+    expect(buildPrompt(s).attachOrder.at(-1)!.tag).toBe('@Video3')
+  })
+})
+
+describe('audio references', () => {
+  const withVoice = () => {
+    const s = sampleUgc() // Mina speaks all three lines (default speaker)
+    s.references.push({ id: 'v', role: 'voice', name: 'Mina', note: '' })
+    return s
+  }
+
+  it("binds a voice to its speaker's first line only, in both modes", () => {
+    for (const outputMode of ['detailed', 'concise'] as const) {
+      const { prompt } = buildPrompt({ ...withVoice(), outputMode })
+      expect(prompt).toContain('Mina speaks with the voice of @Audio1 and says: "잠깐만, 이거 진짜 말해야 돼."')
+      expect(prompt).toContain('Mina says: "하나도 안 끈적여."')
+      expect(prompt.match(/voice of @Audio1/g)).toHaveLength(1)
+    }
+    const s = withVoice()
+    s.timeline[0].speaker = 'her roommate' // Mina's first line is now beat 2
+    expect(buildPrompt(s).prompt).toContain('Mina speaks with the voice of @Audio1 and says: "하나도 안 끈적여."')
+  })
+
+  it('numbers images, videos and audio separately and lists them in that order', () => {
+    const s = withVoice()
+    s.references.splice(1, 0, { id: 'm', role: 'motion', name: 'the dance', note: '' })
+    const r = buildPrompt(s)
+    expect(r.attachOrder.map((a) => a.tag)).toEqual(['@Image1', '@Image2', '@Video1', '@Audio1'])
+    expect(r.prompt).toContain('@Video1: the dance, motion only.\n@Audio1: the voice of Mina.')
+  })
+
+  it('copies a soundtrack on its own last line and drops the generated sound', () => {
+    for (const outputMode of ['detailed', 'concise'] as const) {
+      const s = sampleUgc()
+      s.outputMode = outputMode
+      s.references.push({ id: 't', role: 'soundtrack', name: 'the trend audio', note: '' })
+      const r = buildPrompt(s)
+      expect(r.prompt.trimEnd().split('\n').at(-1)).toBe('Use @Audio1 as the unchanged soundtrack.')
+      expect(r.prompt).not.toMatch(/No music\.|Sound: quiet room tone/)
+      expect(r.warnings.map((w) => w.code)).toContain('soundtrackDropsSfx') // the preset's room tone
+    }
+  })
+
+  it('warns about voice adjectives, clip length and voices no line uses', () => {
+    const s = withVoice()
+    expect(codes(s)).toEqual(expect.arrayContaining(['voiceClipTip']))
+    expect(codes(s)).not.toContain('voiceAdjectives')
+    expect(codes(s)).not.toContain('voiceUnbound')
+    s.voice.description = 'deep baritone'
+    expect(codes(s)).toContain('voiceAdjectives')
+    s.references[2].name = 'Jiwoo'
+    expect(codes(s)).toContain('voiceUnbound')
+    expect(buildPrompt(s).prompt).not.toContain('voice of @Audio1 and says')
+    expect(codes(sampleUgc())).not.toContain('voiceClipTip')
+  })
+
+  it('flags soundtrack conflicts and limits', () => {
+    const s = applyPreset('animeMv') // music on
+    s.references = [{ id: 't', role: 'soundtrack', name: '', note: '' }]
+    expect(codes(s)).toContain('soundtrackVsMusic')
+    s.audio.musicMode = 'none'
+    expect(codes(s)).not.toContain('soundtrackVsMusic')
+    s.audio.musicMode = 'silentVideo'
+    expect(buildPrompt(s).warnings.find((w) => w.code === 'soundtrackVsSilent')?.level).toBe('error')
+    s.audio.musicMode = 'none'
+    s.references.push({ id: 'u', role: 'soundtrack', name: '', note: '' })
+    expect(buildPrompt(s).warnings.find((w) => w.code === 'oneSoundtrack')?.level).toBe('error')
+    s.references = Array.from({ length: 6 }, (_, i) => ({ id: `a${i}`, role: 'voice' as const, name: `V${i}`, note: '' }))
+    expect(buildPrompt(s).warnings.find((w) => w.code === 'tooManyAudios')?.level).toBe('error')
+  })
+})
+
 describe('warnings', () => {
   it('warns on dialogue clips over 20 seconds', () => {
     const s = sampleUgc()

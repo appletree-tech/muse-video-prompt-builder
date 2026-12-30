@@ -32,6 +32,18 @@ export type WarningCode =
   | 'productionNote'
   | 'layoutWords'
   | 'talkingHeadLength'
+  | 'tooManyVideos'
+  | 'videoInputRules'
+  | 'castFromVideo'
+  | 'motionPromptLong'
+  | 'tooManyAudios'
+  | 'voiceClipTip'
+  | 'voiceAdjectives'
+  | 'voiceUnbound'
+  | 'soundtrackVsMusic'
+  | 'soundtrackDropsSfx'
+  | 'soundtrackVsSilent'
+  | 'oneSoundtrack'
   | 'nearlyEmpty'
 
 export interface Warning {
@@ -49,6 +61,11 @@ const L = (ko: string, en: string): Localized => ({ ko, en })
 // "app rule" / "app setting" marks checks that follow from the form itself.
 const SRC = {
   api: L('Muse Video 2 API 문서', 'Muse Video 2 API docs'),
+  docsVideo: L('Muse Video 2 문서: 입력 영상 조건', 'Muse Video 2 docs: input video'),
+  guideCameraMove: L('Meta 공식 가이드 §3 영상의 카메라 무브', 'Meta prompting guide §3, camera move from a video'),
+  guideMotion: L('Meta 공식 가이드 §6 모션 참조', 'Meta prompting guide §6, motion reference'),
+  guideVoice: L('Meta 공식 가이드 §4 목소리 참조', 'Meta prompting guide §4, voice references'),
+  guideAudioCopy: L('Meta 공식 가이드 §4 오디오 그대로 쓰기', 'Meta prompting guide §4, copying audio'),
   guideWanted: L('Meta 공식 가이드 §1 원하는 상태로 쓰기', 'Meta prompting guide §1, describe what you want'),
   guideNotes: L('Meta 공식 가이드 §1 제작 메모', 'Meta prompting guide §1, production notes'),
   guideSurfaces: L('Meta 공식 가이드 §1 화면 속 글자', 'Meta prompting guide §1, on-screen text'),
@@ -301,6 +318,97 @@ export const WARNING_DEFS: Record<WarningCode, WarningDef> = {
         `토킹헤드 프롬프트가 ${p.words}단어예요. 250단어를 넘게 세세히 지시하면 연기가 굳는다는 보고가 있어요. 간결 모드를 쓰거나 구간 설명을 줄여 보세요.`,
         `This talking-head prompt is ${p.words} words. Directing past about 250 words is reported to stiffen the performance; try concise mode or shorter beats.`,
       ),
+  },
+  tooManyVideos: {
+    level: 'error',
+    source: SRC.api,
+    message: (p) => L(`참조 영상이 ${p.count}개예요. 최대 5개까지 첨부할 수 있어요.`, `${p.count} reference videos. The limit is 5.`),
+  },
+  videoInputRules: {
+    level: 'info',
+    source: SRC.docsVideo,
+    message: (p) =>
+      L(
+        `참조 영상은 MP4나 MOV, 정확히 24fps, 지금 비율의 출력 크기(${p.size}), 4초 이상, 회전 정보 없이 준비하고 모두 합쳐 30초 이하로 맞추세요.`,
+        `Reference videos must be MP4 or MOV at exactly 24 fps, the output size for this ratio (${p.size}), at least 4 s, with no rotation metadata, and 30 s or less in total.`,
+      ),
+  },
+  castFromVideo: {
+    level: 'info',
+    source: SRC.guideCameraMove,
+    message: () =>
+      L(
+        '카메라 무브 참조 영상 속 사람이 출연진을 대신할 수 있어요. 결과에서 사람이 참조 이미지대로 나오는지 확인하세요.',
+        'People in the camera-move video can replace your cast. Check that the people match the image references.',
+      ),
+  },
+  motionPromptLong: {
+    level: 'info',
+    source: SRC.guideMotion,
+    message: (p) =>
+      L(
+        `모션 참조가 있는데 프롬프트가 ${p.words}단어예요. 동작은 영상이 정하니 간결 모드로 짧게 쓰고, 2~4번 생성해 가장 좋은 것을 고르세요.`,
+        `With a motion reference the video carries the moves, but this prompt is ${p.words} words. Use concise mode and generate 2 to 4 takes to pick the best.`,
+      ),
+  },
+  tooManyAudios: {
+    level: 'error',
+    source: SRC.api,
+    message: (p) => L(`참조 오디오가 ${p.count}개예요. 최대 5개까지 첨부할 수 있어요.`, `${p.count} reference audio clips. The limit is 5.`),
+  },
+  voiceClipTip: {
+    level: 'info',
+    source: SRC.guideVoice,
+    message: () =>
+      L(
+        '목소리 참조는 10~12초 길이에 한 사람 목소리만 있는 클립이 가장 잘 맞아요. 너무 짧거나 길면 덜 닮아요.',
+        'Voice references match best as 10–12 second clips of one voice; very short or long clips match less well.',
+      ),
+  },
+  voiceAdjectives: {
+    level: 'warn',
+    source: SRC.guideVoice,
+    message: () =>
+      L(
+        '목소리 참조가 있는데 목소리 설명도 있어요. 모델이 참조 대신 설명을 따를 수 있으니 목소리 설명은 비우는 걸 권해요.',
+        'There is a voice reference and a voice description. The model may follow the description instead of the reference; consider clearing it.',
+      ),
+  },
+  voiceUnbound: {
+    level: 'info',
+    source: SRC.guideVoice,
+    message: (p) =>
+      L(
+        `${p.tag} 목소리("${p.name}")와 이름이 같은 화자의 대사가 없어요. 목소리 참조의 이름을 대사 화자 이름과 똑같이 쓰세요. 대사가 없으면 참조 속 말을 따라 할 수 있어요.`,
+        `No spoken line has the speaker "${p.name}" of the ${p.tag} voice. Name the voice reference exactly like the speaker; without a scripted line the model may repeat the sample's words.`,
+      ),
+  },
+  soundtrackVsMusic: {
+    level: 'warn',
+    source: SRC.guideAudioCopy,
+    message: () =>
+      L(
+        '사운드트랙 참조를 그대로 쓰므로 음악 설정은 프롬프트에서 뺐어요. 새 음악을 만들려면 사운드트랙 참조를 지우세요.',
+        'The soundtrack reference is used as is, so the music settings were left out. Remove the soundtrack reference to generate new music.',
+      ),
+  },
+  soundtrackDropsSfx: {
+    level: 'info',
+    source: SRC.guideAudioCopy,
+    message: () =>
+      L('사운드트랙 참조를 그대로 쓰므로 효과음 설명은 프롬프트에서 뺐어요.', 'The soundtrack reference is used as is, so the sound effects were left out.'),
+  },
+  soundtrackVsSilent: {
+    level: 'error',
+    source: SRC.guideAudioCopy,
+    message: () =>
+      L('무음 생성과 사운드트랙 참조를 함께 쓸 수 없어요. 둘 중 하나를 바꿔 주세요.', 'Silent video and a soundtrack reference contradict each other; change one of them.'),
+  },
+  oneSoundtrack: {
+    level: 'error',
+    source: SRC.guideAudioCopy,
+    message: (p) =>
+      L(`사운드트랙 참조가 ${p.count}개예요. 그대로 쓸 음원은 하나만 고를 수 있어요.`, `${p.count} soundtrack references. Only one soundtrack can be copied.`),
   },
   nearlyEmpty: {
     level: 'info',
