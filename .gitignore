@@ -1,0 +1,7 @@
+# Local agent/session files (screenshots, MCP settings)
+.kiro/
+node_modules/
+dist/
+*.log
+*.tsbuildinfo
+.DS_Store

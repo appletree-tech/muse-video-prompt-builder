@@ -1,0 +1,18 @@
+# Muse Video 2 Prompt Builder
+
+숏폼 영상용 Meta Muse Video 2 프롬프트를 폼으로 만드는 정적 웹앱. 서버, 저장, API 호출 없음.
+
+```bash
+npm install
+npm run dev      # 개발 서버
+npm test         # 단위 테스트 (vitest)
+npm run build    # dist/ 정적 빌드
+npm run lint
+```
+
+## 구조
+- `src/data/` 폼 상태 타입, 선택지 목록, 고정 문장, 프리셋 5개
+- `src/engine/` 프롬프트 생성(간결/상세), 경고 규칙, 타임라인 편집 함수, LLM 지시문(다듬기/살 붙이기)
+- `src/ui/` 폼, 미리보기, 한/영 문구
+
+근거 자료는 상위 폴더의 `PLAN.md`, `research/analysis.md`.

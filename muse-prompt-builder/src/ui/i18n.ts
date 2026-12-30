@@ -1,0 +1,164 @@
+import { createContext, useContext } from 'react'
+import type { FormGroupId, Locale, Localized } from '../data/types'
+
+const L = (ko: string, en: string): Localized => ({ ko, en })
+
+export const UI = {
+  appTitle: L('숏폼 영상 프롬프트 빌더', 'Short-form Video Prompt Builder'),
+  appSubtitle: L('Meta Muse Video 2용 프롬프트를 항목별로 만들어요', 'Build Meta Muse Video 2 prompts field by field'),
+  pickPreset: L('어떤 영상을 만들 건가요?', 'What are you making?'),
+  blankStart: L('빈 폼으로 시작', 'Start from a blank form'),
+  changePreset: L('프리셋 다시 고르기', 'Change preset'),
+  reset: L('초기화', 'Reset'),
+  resetConfirm: L('입력한 내용을 모두 지우고 이 프리셋의 기본값으로 되돌릴까요?', 'Clear everything and go back to this preset’s defaults?'),
+  changeConfirm: L('입력한 내용이 사라져요. 프리셋을 다시 고를까요?', 'Your input will be lost. Pick a preset again?'),
+  none: L('선택 안 함', 'None'),
+  preview: L('프롬프트 미리보기', 'Prompt preview'),
+  copyPrompt: L('프롬프트 복사', 'Copy prompt'),
+  copyRefine: L('다듬기 지시문 복사', 'Copy refine instruction'),
+  copyExpand: L('살 붙이기 지시문 복사', 'Copy flesh-out instruction'),
+  copied: L('복사했어요', 'Copied'),
+  refineHelp: L(
+    '지시문을 ChatGPT, Claude, Gemini 같은 챗봇에 붙여 넣으세요. 다듬기는 문장을 그대로 두고 연결만 매끄럽게 하고, 살 붙이기는 구간마다 동작, 카메라, 소리 디테일을 채워요.',
+    'Paste an instruction into ChatGPT, Claude, Gemini or similar. Refine keeps your wording and smooths it; flesh-out adds per-beat action, camera and sound detail.',
+  ),
+  attachTitle: L('Muse에서 이 순서로 이미지를 첨부하세요', 'Attach images in Muse in this order'),
+  charCount: L('글자 수', 'Characters'),
+  wordCount: L('단어', 'words'),
+  warnings: L('확인할 점', 'Things to check'),
+  outputMode: L('출력 길이', 'Output length'),
+  concise: L('간결', 'Concise'),
+  detailed: L('상세', 'Detailed'),
+  conciseHelp: L('카메라, 사실감, 참조 목록을 빼고 짧게 써요. 토킹헤드처럼 연기가 중요할 때 좋아요.', 'Leaves out camera, realism and the reference list. Good when performance matters most.'),
+
+  // format
+  ratio: L('화면 비율', 'Aspect ratio'),
+  duration: L('길이 (초)', 'Length (s)'),
+  continuous: L('컷 없이 한 번에 찍은 연속 샷', 'One continuous shot, no cuts'),
+  // situation
+  situationLabel: L('이 장면은 어떤 순간인가요?', 'What moment is this?'),
+  situationPlaceholder: L('예: 퇴근하고 막 집에 와서, 새로 산 립오일 얘기를 팔로워에게 하려고 폰을 켠 순간', 'e.g. She just got home and grabs her phone to tell followers about a new lip oil'),
+  // references
+  refHelp: L(
+    '앱에는 이미지를 올리지 않아요. 여기에는 역할과 이름만 적고, 실제 이미지는 Muse에서 같은 순서로 첨부하세요.',
+    'Images are not uploaded here. Set the role and name, then attach the images in Muse in the same order.',
+  ),
+  addReference: L('참조 추가', 'Add reference'),
+  role: L('역할', 'Role'),
+  name: L('이름', 'Name'),
+  namePlaceholder: L('예: Mina', 'e.g. Mina'),
+  note: L('보충 설명 (선택)', 'Extra detail (optional)'),
+  notePlaceholder: L('이미지에 없는 부분. 예: 오늘은 빨간 모자를 씀', 'What the image doesn’t show, e.g. wearing a red cap today'),
+  refTipProduct: L(
+    '제품 이름과 설명은 사진 속 제품 그대로 쓰세요. 예: 사진이 립밤이면 "the lip balm". 글로 쓴 묘사가 이미지보다 강하게 반영돼요. 사진은 제품 하나만, 단색 배경에서, 뚜껑이나 구성품을 따로 놓지 않은 것이 좋아요.',
+    'Name and describe the product exactly as it is in the photo, e.g. "the lip balm" for a balm. Written descriptions outweigh the image. Use a photo of one product on a plain background, with no separate caps or parts.',
+  ),
+  refTipCharacter: L(
+    '보충 설명은 이미지에 없는 것만 쓰세요. 머리 모양이나 옷처럼 사진에 보이는 것을 다르게 쓰면 얼굴 일관성이 흔들릴 수 있어요. 실존 인물 사진은 생성이 거절되거나 초상권 문제가 생길 수 있어요.',
+    'Only add what the image doesn’t show. Changing visible things like hair or clothes can weaken face consistency. Photos of real people may be refused and raise likeness rights issues.',
+  ),
+  hideSheet: L('설정화의 회색 배경, 여러 각도, 그리드가 화면에 나오지 않게', 'Keep sheet backgrounds, multiple views and grids off screen'),
+  remove: L('삭제', 'Remove'),
+  // scene
+  location: L('장소', 'Location'),
+  locationPlaceholder: L('예: 생활감 있는 작은 원룸', 'e.g. a small lived-in studio apartment'),
+  timeOfDay: L('시간대', 'Time of day'),
+  weather: L('날씨', 'Weather'),
+  lighting: L('조명', 'Lighting'),
+  colorTemp: L('색온도', 'Color temperature'),
+  mood: L('분위기', 'Mood'),
+  // pov/camera
+  pov: L('누가, 무엇으로 찍나요?', 'Who is filming, with what?'),
+  shotSize: L('샷 크기', 'Shot size'),
+  angle: L('앵글', 'Angle'),
+  movement: L('카메라 움직임', 'Camera movement'),
+  lens: L('렌즈', 'Lens'),
+  phoneTexture: L('폰 영상 질감', 'Phone footage texture'),
+  povFilterHelp: L('촬영 시점에 맞는 선택지만 보여요.', 'Only options that fit the shooting POV are shown.'),
+  // style
+  visual: L('시각 스타일', 'Visual style'),
+  color: L('색감', 'Color'),
+  texture: L('화면 질감', 'Texture'),
+  // timeline
+  timelineHelp: L('구간마다 동작, 표정, 대사를 적어요. 앞 구간이 끝난 자세가 다음 구간의 시작 자세예요.', 'Write the action, expression and line for each beat. Each beat starts where the last one ended.'),
+  start: L('시작', 'Start'),
+  end: L('끝', 'End'),
+  action: L('동작', 'Action'),
+  actionPlaceholder: L('예: 렌즈 쪽으로 몸을 기울이며 립오일을 들어 보인다', 'e.g. She leans into the lens, holding up the lip oil'),
+  expression: L('표정', 'Expression'),
+  speaker: L('화자', 'Speaker'),
+  speakerPlaceholder: L('비우면 첫 인물', 'Blank = first character'),
+  line: L('대사', 'Line'),
+  linePlaceholder: L('말할 문장을 그대로', 'Exact words to be spoken'),
+  addBeat: L('구간 추가', 'Add beat'),
+  resplit: L('길이에 맞춰 다시 나누기', 'Re-split to length'),
+  resplitHelp: L('내용은 순서대로 유지하고 시간만 고르게 다시 나눠요.', 'Keeps the content in order and evenly re-times the beats.'),
+  // performance & voice
+  tone: L('연기 톤', 'Acting tone'),
+  emotion: L('감정', 'Emotion'),
+  emotionPlaceholder: L('예: 차갑게 통제하다가 한 번 감정이 무너짐', 'e.g. cold and controlled, then one crack of feeling'),
+  delivery: L('말투', 'Delivery'),
+  language: L('대사 언어', 'Spoken language'),
+  voiceDescription: L('목소리 설명', 'Voice description'),
+  voicePlaceholder: L('예: 20대 초반 여성, 밝고 약간 허스키', 'e.g. early-20s woman, bright, slightly husky'),
+  // realism
+  realismToggle: L('UGC 사실감 문장 넣기 (피부 질감, 뷰티필터 없음, 자연스러운 깜빡임, 손 정확도)', 'Add UGC realism lines (skin texture, no beauty filter, natural blinking, accurate hands)'),
+  // on-screen text
+  ostHelp: L('화면에 나올 글자를 정확히 적고, 어디에 쓰이는지 적어요. 나머지 면은 비어 있게 처리돼요.', 'Write the exact words and where they appear. Every other surface stays blank.'),
+  ostText: L('문구', 'Text'),
+  ostSurface: L('위치', 'Surface'),
+  ostSurfacePlaceholder: L('예: the can label, the phone screen', 'e.g. the can label, the phone screen'),
+  addText: L('문구 추가', 'Add text'),
+  // audio
+  sfx: L('효과음, 환경음', 'Sound effects, ambience'),
+  sfxPlaceholder: L('예: 실링팬 소리, 멀리서 압력솥 소리', 'e.g. ceiling fan hum, a distant pressure cooker'),
+  musicMode: L('음악', 'Music'),
+  musicOn: L('음악 넣기', 'With music'),
+  musicNone: L('음악 없음', 'No music'),
+  musicSilent: L('완전 무음 (음악은 편집할 때 따로)', 'Fully silent (add music in editing)'),
+  genre: L('장르', 'Genre'),
+  bpm: L('BPM', 'BPM'),
+  musicMood: L('음악 분위기', 'Music mood'),
+  musicFromStart: L('첫 프레임부터 음악 시작 (끄면 모델이 인트로를 둘 수 있어요)', 'Music starts on the first frame (off lets the model add an intro)'),
+  syncCuts: L('컷과 주요 동작을 비트에 맞추기', 'Land cuts and key moves on the beat'),
+  // ending & exclusions
+  ending: L('끝맺음', 'Ending'),
+  standardExclusions: L('기본 제외 항목', 'Standard exclusions'),
+  customExclusions: L('직접 쓰는 제외 항목', 'Custom exclusions'),
+  customExclusionsPlaceholder: L('가능하면 원하는 상태로 쓰세요. 예: "파란 정장을 입고"', 'Prefer describing what you want, e.g. "in a blue suit"'),
+  footer: L(
+    '입력한 내용은 이 브라우저 밖으로 보내지 않고, 저장하지도 않아요.',
+    'Nothing you type leaves this browser or is saved.',
+  ),
+} satisfies Record<string, Localized>
+
+export const GROUP_LABELS: Record<FormGroupId, Localized> = {
+  format: L('기본 설정', 'Basics'),
+  situation: L('상황', 'Situation'),
+  references: L('참조 이미지', 'Reference images'),
+  scene: L('장소, 조명', 'Place and light'),
+  pov: L('촬영 시점', 'Shooting POV'),
+  camera: L('카메라', 'Camera'),
+  style: L('스타일', 'Style'),
+  timeline: L('타임라인', 'Timeline'),
+  performance: L('연기', 'Performance'),
+  voice: L('목소리', 'Voice'),
+  realism: L('사실감', 'Realism'),
+  onScreenText: L('화면 속 텍스트', 'On-screen text'),
+  audio: L('소리', 'Sound'),
+  ending: L('엔딩', 'Ending'),
+  exclusions: L('제외 항목', 'Exclusions'),
+  output: L('출력', 'Output'),
+}
+
+export const LocaleContext = createContext<Locale>('ko')
+
+/** Returns a translator for Localized values in the current locale. */
+export function useT() {
+  const locale = useContext(LocaleContext)
+  return (v: Localized) => v[locale]
+}
+
+export function initialLocale(): Locale {
+  return typeof navigator !== 'undefined' && navigator.language?.toLowerCase().startsWith('ko') ? 'ko' : 'en'
+}
