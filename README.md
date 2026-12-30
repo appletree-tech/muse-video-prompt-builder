@@ -8,4 +8,3 @@
 | `muse-prompt-builder/docs/` | 출력 예시, 검증 키트, 검증 결과 |
 | `PLAN.md` | v1 계획과 결정 사항 |
 | `research/analysis.md` | X 공개 프롬프트와 Meta 공식 가이드 분석 |
-| `research/raw/` | 수집 원자료 (제3자 게시물 원문 포함, 비공개 저장소 전용) |
