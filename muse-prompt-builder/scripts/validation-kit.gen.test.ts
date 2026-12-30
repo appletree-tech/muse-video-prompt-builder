@@ -1,5 +1,5 @@
 // Generates docs/validation-kit.md (step 6). Not part of `npm test`.
-// Run: npm run gen:kit
+// Run: npm run gen:docs (CI checks that the committed file matches).
 
 import { it } from 'vitest'
 import { writeFileSync } from 'node:fs'

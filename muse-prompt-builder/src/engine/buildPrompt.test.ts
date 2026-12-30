@@ -3,24 +3,9 @@ import { emptyFormState } from '../data/defaults'
 import { PRESETS, applyPreset } from '../data/presets'
 import type { FormState } from '../data/types'
 import { buildExpandInstruction, buildPrompt, buildRefineInstruction, sentence } from './buildPrompt'
+import { sampleUgc } from './fixtures'
 
 const codes = (s: FormState) => buildPrompt(s).warnings.map((w) => w.code)
-
-/** UGC talking head, filled in the way a user would. */
-export function sampleUgc(): FormState {
-  const s = applyPreset('ugcTalkingHead')
-  s.outputMode = 'detailed' // the preset defaults to concise
-  s.situation = 'A real moment: she just got home and grabs her phone to tell her followers about a new lip oil'
-  s.references = [
-    { id: 'r1', role: 'character', name: 'Mina', note: '머리를 하나로 묶음' },
-    { id: 'r2', role: 'product', name: 'the lip oil', note: '' },
-  ]
-  s.scene.location = 'a small lived-in studio apartment'
-  s.timeline[0] = { ...s.timeline[0], action: 'Mina leans into the lens, holding the lip oil', line: '잠깐만, 이거 진짜 말해야 돼.' }
-  s.timeline[1] = { ...s.timeline[1], action: 'She dabs it on her lower lip and presses her lips together', expression: 'Small surprised smile', line: '하나도 안 끈적여.' }
-  s.timeline[2] = { ...s.timeline[2], action: 'She reaches toward the phone', line: '링크는 나중에, 안녕!' }
-  return s
-}
 
 describe('detailed mode', () => {
   it('builds the sample UGC prompt in the planned block order', () => {

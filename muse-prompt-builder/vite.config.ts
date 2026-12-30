@@ -6,7 +6,8 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
   test: {
-    // scripts/ holds doc generators; they only run via `npm run gen:kit`.
-    include: process.env.GEN_DOCS ? ['scripts/**/*.gen.test.ts'] : ['src/**/*.test.ts'],
+    // scripts/ holds doc generators; they only run via `npm run gen:docs`.
+    // UI tests (*.test.tsx) opt into jsdom with a `@vitest-environment jsdom` comment.
+    include: process.env.GEN_DOCS ? ['scripts/**/*.gen.test.ts'] : ['src/**/*.test.{ts,tsx}'],
   },
 })
