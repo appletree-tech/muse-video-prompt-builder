@@ -23,6 +23,27 @@ export const DURATION_DEFAULT = 10
 export const DIALOGUE_SPLIT_WARN_SECONDS = 20
 /** Official limit on reference images per request. */
 export const MAX_REFERENCE_IMAGES = 20
+/** Official guide: past about 20 s, clips are steadier split, with or without dialogue. */
+export const LONG_CLIP_SPLIT_SECONDS = 20
+/** Official guide: aim for about this many distinct subjects or fewer when details matter. */
+export const MANY_REFERENCES = 10
+/** Public prompt study: talking-head prompts past about this many words stiffen the acting. */
+export const TALKING_HEAD_MAX_WORDS = 250
+
+/**
+ * Speaking rates used to estimate how long a line takes to say. Estimates from
+ * typical conversational speed; the OpenArt test lip-synced about 5 words in
+ * about 2.5 s. Only used for an advisory warning.
+ */
+export const SPEECH_RATE = {
+  hangulSyllablesPerSecond: 6.5,
+  kanaPerSecond: 7.5,
+  hanPerSecond: 4.5,
+  latinWordsPerSecond: 2.5,
+} as const
+/** A line is flagged when it needs more than this share of its beat, and at least LINE_OVERRUN_SECONDS more. */
+export const LINE_OVERRUN_RATIO = 1.25
+export const LINE_OVERRUN_SECONDS = 0.5
 
 export type PovId = 'selfie' | 'proppedPhone' | 'friendFilming' | 'firstPerson' | 'cinematic'
 export const PHONE_POVS: PovId[] = ['selfie', 'proppedPhone', 'friendFilming', 'firstPerson']

@@ -87,6 +87,9 @@ export function Preview(props: { state: FormState; update: Update; result: Build
             {result.warnings.map((w, i) => (
               <li key={i} className={`w-${w.level}`}>
                 {t(w.message)}
+                <span className="source">
+                  {t(UI.source)}: {t(w.source)}
+                </span>
               </li>
             ))}
           </ul>

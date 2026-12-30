@@ -31,6 +31,7 @@ export const UI = {
   charCount: L('글자 수', 'Characters'),
   wordCount: L('단어', 'words'),
   warnings: L('확인할 점', 'Things to check'),
+  source: L('근거', 'Source'),
   outputMode: L('출력 길이', 'Output length'),
   concise: L('간결', 'Concise'),
   detailed: L('상세', 'Detailed'),

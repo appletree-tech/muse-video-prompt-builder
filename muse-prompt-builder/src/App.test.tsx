@@ -95,6 +95,19 @@ describe('App', () => {
     expect(promptText()).toContain('Cuts and key moves land on the beat of the music.')
   })
 
+  it('flags a gap left by a removed beat and shows where the rule comes from', async () => {
+    const user = setup()
+    await user.click(screen.getByRole('button', { name: /^Dance \/ trend/ }))
+    const timeline = await openGroup(user, 'Timeline')
+    await user.click(timeline.getAllByRole('button', { name: /Remove/ })[1]) // beat 2 (2–5 s)
+    const actions = timeline.getAllByLabelText('Action')
+    await user.type(actions[0], 'She steps back')
+    await user.type(actions[1], 'She claps')
+    const items = within(screen.getByRole('heading', { name: 'Things to check' }).closest('section')!).getAllByRole('listitem')
+    const gap = items.find((li) => li.textContent?.includes('Nothing is planned between 2s and 5s'))
+    expect(gap?.textContent).toContain('Source: Public prompt study: timed beats that follow on')
+  })
+
   it('copies exactly the previewed prompt', async () => {
     const user = setup()
     await user.click(screen.getByRole('button', { name: /^Product ad/ }))

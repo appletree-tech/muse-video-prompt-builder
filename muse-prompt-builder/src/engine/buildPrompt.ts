@@ -36,6 +36,7 @@ import {
   type Ratio,
   type ReferenceRole,
 } from '../data/types'
+import { researchChecks } from './checks'
 import { languageMismatch, type Script } from './language'
 import { makeWarning, type Warning } from './warnings'
 
@@ -445,6 +446,7 @@ export function buildPrompt(state: FormState): BuildResult {
     prompt = blocks.filter((b) => clean(b)).join('\n\n')
   }
 
+  warnings.push(...researchChecks(state, hasDialogue, prompt))
   if (prompt.length > MAX_PROMPT_CHARS) warnings.push(makeWarning('promptTooLong', { length: prompt.length }))
 
   return {
