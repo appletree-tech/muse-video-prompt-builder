@@ -2,8 +2,10 @@ import { useId, useState, type ReactNode } from 'react'
 import type { Localized, Option } from '../data/types'
 import { UI, useT } from './i18n'
 
-export function Section(props: { title: Localized; defaultOpen: boolean; children: ReactNode }) {
+export function Section(props: { title: Localized; defaultOpen: boolean; children: ReactNode; flat?: boolean }) {
   const t = useT()
+  // Flat: the step header already names this section, so skip the collapsible title.
+  if (props.flat) return <div className="section flat">{props.children}</div>
   return (
     <details className="section" open={props.defaultOpen}>
       <summary>{t(props.title)}</summary>

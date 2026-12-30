@@ -6,6 +6,12 @@ const L = (ko: string, en: string): Localized => ({ ko, en })
 export const UI = {
   appTitle: L('숏폼 영상 프롬프트 빌더', 'Short-form Video Prompt Builder'),
   appSubtitle: L('Meta Muse Video 2용 프롬프트를 항목별로 만들어요', 'Build Meta Muse Video 2 prompts field by field'),
+  brand: L('Muse 프롬프트 빌더', 'Muse Prompt Builder'),
+  heroTitle: L('숏폼 영상 프롬프트를\n항목만 채워서', 'Short-form video prompts,\nfield by field'),
+  steps: L('단계', 'Steps'),
+  prev: L('이전', 'Back'),
+  next: L('다음', 'Next'),
+  doneHint: L('마지막 단계예요. 오른쪽에서 프롬프트를 복사하세요.', 'Last step. Copy your prompt on the right.'),
   pickPreset: L('어떤 영상을 만들 건가요?', 'What are you making?'),
   blankStart: L('빈 폼으로 시작', 'Start from a blank form'),
   changePreset: L('프리셋 다시 고르기', 'Change preset'),
