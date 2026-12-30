@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { FormGroupId, Locale, Localized } from '../data/types'
+import type { FormGroupId, Locale, Localized, ReferenceKind } from '../data/types'
 
 const L = (ko: string, en: string): Localized => ({ ko, en })
 
@@ -71,7 +71,7 @@ export const UI = {
     '지시문을 ChatGPT, Claude, Gemini 같은 챗봇에 붙여 넣으세요. 다듬기는 문장을 그대로 두고 연결만 매끄럽게 하고, 살 붙이기는 구간마다 동작, 카메라, 소리 디테일을 채워요.',
     'Paste an instruction into ChatGPT, Claude, Gemini or similar. Refine keeps your wording and smooths it; flesh-out adds per-beat action, camera and sound detail.',
   ),
-  attachTitle: L('Muse에서 이 순서로 이미지를 첨부하세요', 'Attach images in Muse in this order'),
+  attachTitle: L('Muse에서 종류별로 이 순서대로 첨부하세요', 'Attach in Muse in this order, per kind'),
   charCount: L('글자 수', 'Characters'),
   wordCount: L('단어', 'words'),
   warnings: L('확인할 점', 'Things to check'),
@@ -93,8 +93,12 @@ export const UI = {
   situationPlaceholder: L('예: 퇴근하고 막 집에 와서, 새로 산 립오일 얘기를 팔로워에게 하려고 폰을 켠 순간', 'e.g. She just got home and grabs her phone to tell followers about a new lip oil'),
   // references
   refHelp: L(
-    '앱에는 이미지를 올리지 않아요. 여기에는 역할과 이름만 적고, 실제 이미지는 Muse에서 같은 순서로 첨부하세요.',
-    'Images are not uploaded here. Set the role and name, then attach the images in Muse in the same order.',
+    '앱에는 이미지나 영상을 올리지 않아요. 여기에는 역할과 이름만 적고, 실제 파일은 Muse에서 종류별로 같은 순서로 첨부하세요. 태그는 종류마다 1부터 세요(@Image1, @Video1).',
+    'Nothing is uploaded here. Set the role and name, then attach the files in Muse in the same order for each kind. Tags count from 1 per kind (@Image1, @Video1).',
+  ),
+  refTipMotion: L(
+    '트렌드 원본 영상이 있으면 역할을 "모션"으로 두고 추가하세요. 동작과 타이밍은 영상이 정하니 구간 설명은 짧게 써도 돼요.',
+    'Have the original trend video? Add it with the "Motion" role; the video sets the moves and timing, so the beats can stay short.',
   ),
   addReference: L('참조 추가', 'Add reference'),
   role: L('역할', 'Role'),
@@ -192,6 +196,8 @@ export const UI = {
   ),
 } satisfies Record<string, Localized>
 
+export const REFERENCE_KIND_LABELS: Record<ReferenceKind, Localized> = { image: L('이미지', 'Image'), video: L('영상', 'Video') }
+
 export const VARIANT_TEXT = {
   changed: (n: number) => L(`A와 다른 줄 ${n}개 (형광펜 표시)`, `${n} ${n === 1 ? 'line differs' : 'lines differ'} from A (highlighted)`),
   prompt: (letter: string) => L(`변형 ${letter} 프롬프트`, `Variant ${letter} prompt`),
@@ -223,7 +229,7 @@ export const ITEM_LABELS = {
 export const GROUP_LABELS: Record<FormGroupId, Localized> = {
   format: L('기본 설정', 'Basics'),
   situation: L('상황', 'Situation'),
-  references: L('참조 이미지', 'Reference images'),
+  references: L('참조', 'References'),
   scene: L('장소, 조명', 'Place and light'),
   pov: L('촬영 시점', 'Shooting POV'),
   camera: L('카메라', 'Camera'),

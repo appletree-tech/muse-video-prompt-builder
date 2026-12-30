@@ -32,6 +32,10 @@ export type WarningCode =
   | 'productionNote'
   | 'layoutWords'
   | 'talkingHeadLength'
+  | 'tooManyVideos'
+  | 'videoInputRules'
+  | 'castFromVideo'
+  | 'motionPromptLong'
   | 'nearlyEmpty'
 
 export interface Warning {
@@ -49,6 +53,9 @@ const L = (ko: string, en: string): Localized => ({ ko, en })
 // "app rule" / "app setting" marks checks that follow from the form itself.
 const SRC = {
   api: L('Muse Video 2 API 문서', 'Muse Video 2 API docs'),
+  docsVideo: L('Muse Video 2 문서: 입력 영상 조건', 'Muse Video 2 docs: input video'),
+  guideCameraMove: L('Meta 공식 가이드 §3 영상의 카메라 무브', 'Meta prompting guide §3, camera move from a video'),
+  guideMotion: L('Meta 공식 가이드 §6 모션 참조', 'Meta prompting guide §6, motion reference'),
   guideWanted: L('Meta 공식 가이드 §1 원하는 상태로 쓰기', 'Meta prompting guide §1, describe what you want'),
   guideNotes: L('Meta 공식 가이드 §1 제작 메모', 'Meta prompting guide §1, production notes'),
   guideSurfaces: L('Meta 공식 가이드 §1 화면 속 글자', 'Meta prompting guide §1, on-screen text'),
@@ -300,6 +307,38 @@ export const WARNING_DEFS: Record<WarningCode, WarningDef> = {
       L(
         `토킹헤드 프롬프트가 ${p.words}단어예요. 250단어를 넘게 세세히 지시하면 연기가 굳는다는 보고가 있어요. 간결 모드를 쓰거나 구간 설명을 줄여 보세요.`,
         `This talking-head prompt is ${p.words} words. Directing past about 250 words is reported to stiffen the performance; try concise mode or shorter beats.`,
+      ),
+  },
+  tooManyVideos: {
+    level: 'error',
+    source: SRC.api,
+    message: (p) => L(`참조 영상이 ${p.count}개예요. 최대 5개까지 첨부할 수 있어요.`, `${p.count} reference videos. The limit is 5.`),
+  },
+  videoInputRules: {
+    level: 'info',
+    source: SRC.docsVideo,
+    message: (p) =>
+      L(
+        `참조 영상은 MP4나 MOV, 정확히 24fps, 지금 비율의 출력 크기(${p.size}), 4초 이상, 회전 정보 없이 준비하고 모두 합쳐 30초 이하로 맞추세요.`,
+        `Reference videos must be MP4 or MOV at exactly 24 fps, the output size for this ratio (${p.size}), at least 4 s, with no rotation metadata, and 30 s or less in total.`,
+      ),
+  },
+  castFromVideo: {
+    level: 'info',
+    source: SRC.guideCameraMove,
+    message: () =>
+      L(
+        '카메라 무브 참조 영상 속 사람이 출연진을 대신할 수 있어요. 결과에서 사람이 참조 이미지대로 나오는지 확인하세요.',
+        'People in the camera-move video can replace your cast. Check that the people match the image references.',
+      ),
+  },
+  motionPromptLong: {
+    level: 'info',
+    source: SRC.guideMotion,
+    message: (p) =>
+      L(
+        `모션 참조가 있는데 프롬프트가 ${p.words}단어예요. 동작은 영상이 정하니 간결 모드로 짧게 쓰고, 2~4번 생성해 가장 좋은 것을 고르세요.`,
+        `With a motion reference the video carries the moves, but this prompt is ${p.words} words. Use concise mode and generate 2 to 4 takes to pick the best.`,
       ),
   },
   nearlyEmpty: {

@@ -378,6 +378,74 @@ describe('consistency warnings', () => {
   })
 })
 
+describe('video references', () => {
+  const dance = () => {
+    const s = applyPreset('danceTrend')
+    s.outputMode = 'concise'
+    s.references = [
+      { id: 'v', role: 'motion', name: 'the dance', note: 'ignored' },
+      { id: 'a', role: 'character', name: 'Jiwoo', note: 'grey hoodie' },
+      { id: 'b', role: 'place', name: 'the bedroom', note: '' },
+    ]
+    s.timeline[0].action = 'She steps back'
+    return s
+  }
+
+  it('numbers each kind from 1 and keeps images before videos', () => {
+    const r = buildPrompt(dance())
+    expect(r.attachOrder.map((a) => a.tag)).toEqual(['@Image1', '@Image2', '@Video1'])
+    expect(r.prompt).toContain('Keep Jiwoo from @Image1 exactly as shown')
+    expect(r.prompt).toContain('The whole scene takes place in the bedroom from @Image2.')
+    expect(r.prompt).toContain('Jiwoo performs the dance from @Video1, following its moves, timing and body positions.')
+    expect(r.prompt.indexOf('@Video1')).toBeGreaterThan(r.prompt.indexOf('@Image2'))
+    expect(r.prompt).not.toContain('ignored') // video roles have no note field
+  })
+
+  it('writes the References list and the camera-move sentence', () => {
+    const s = dance()
+    s.outputMode = 'detailed'
+    s.references.push({ id: 'c', role: 'cameraMove', name: 'the trend clip', note: '' })
+    const { prompt } = buildPrompt(s)
+    expect(prompt).toContain(
+      'Copy the camera move and framing of the trend clip from @Video2; the people and the place come from this prompt and the image references.',
+    )
+    expect(prompt).toContain('References:\n@Image1: Jiwoo, identity and outfit.\n@Image2: the bedroom, the location.\n@Video1: the dance, motion only.\n@Video2: the trend clip, camera move and framing only.')
+  })
+
+  it('falls back to "The person" when no character is named', () => {
+    const s = emptyFormState()
+    s.references = [{ id: 'v', role: 'motion', name: '', note: '' }]
+    expect(buildPrompt(s).prompt).toContain('The person performs the dance from @Video1')
+  })
+
+  it('warns about video limits, input rules, cast and long prompts with motion', () => {
+    const s = dance()
+    let c = codes(s)
+    expect(c).toContain('videoInputRules')
+    expect(buildPrompt(s).warnings.find((w) => w.code === 'videoInputRules')!.message.en).toContain('720×1280')
+    expect(c).not.toContain('castFromVideo')
+    expect(c).not.toContain('motionPromptLong')
+    s.outputMode = 'detailed' // the dance preset's detailed prompt runs past 120 words
+    expect(codes(s)).toContain('motionPromptLong')
+    s.references.push({ id: 'c', role: 'cameraMove', name: '', note: '' })
+    expect(codes(s)).toContain('castFromVideo')
+    s.references = Array.from({ length: 6 }, (_, i) => ({ id: `v${i}`, role: 'motion' as const, name: '', note: '' }))
+    c = codes(s)
+    expect(c).toContain('tooManyVideos')
+    expect(buildPrompt(s).warnings.find((w) => w.code === 'tooManyVideos')!.level).toBe('error')
+  })
+
+  it('counts the image limit over images only', () => {
+    const s = emptyFormState()
+    s.references = [
+      ...Array.from({ length: 20 }, (_, i) => ({ id: `i${i}`, role: 'character' as const, name: `P${i}`, note: '' })),
+      ...Array.from({ length: 3 }, (_, i) => ({ id: `v${i}`, role: 'motion' as const, name: '', note: '' })),
+    ]
+    expect(codes(s)).not.toContain('tooManyReferences')
+    expect(buildPrompt(s).attachOrder.at(-1)!.tag).toBe('@Video3')
+  })
+})
+
 describe('warnings', () => {
   it('warns on dialogue clips over 20 seconds', () => {
     const s = sampleUgc()

@@ -19,6 +19,7 @@ const everyField = (): FormState =>
       { id: 'a', role: 'product', name: 'the can', note: 'pale yellow' },
       { id: 'b', role: 'screen', name: 'the phone screen', note: '' },
       { id: 'c', role: 'lastFrame', name: '', note: 'kept in state' },
+      { id: 'd', role: 'motion', name: 'the dance', note: '' },
     ],
     hideSheetLayout: true,
     scene: { location: 'a rooftop', timeOfDay: 'goldenHour', weather: 'windy', lighting: 'hardSun', colorTemp: 'warm', mood: 'playful' },
@@ -168,7 +169,7 @@ describe('sanitizeState', () => {
       onScreenText: Array.from({ length: 100 }, () => ({ text: 'x' })),
     })!
     expect(s.situation).toHaveLength(MAX_SHARE_TEXT)
-    expect(s.references).toHaveLength(20)
+    expect(s.references).toHaveLength(25)
     expect(s.timeline).toHaveLength(30)
     expect(s.onScreenText).toHaveLength(20)
   })

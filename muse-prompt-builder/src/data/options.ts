@@ -1,7 +1,7 @@
 // Option catalogs. Labels are shown in the UI; `prompt` is emitted in English.
 // Phrasing follows research/analysis.md: positive descriptions, short standard exclusions.
 
-import type { Localized, Option, PovId, ReferenceRole } from './types'
+import type { Localized, Option, PovId, ReferenceKind, ReferenceRole } from './types'
 import { PHONE_POVS } from './types'
 
 const L = (ko: string, en: string): Localized => ({ ko, en })
@@ -230,14 +230,23 @@ export const STANDARD_EXCLUSIONS: Option[] = [
 ]
 
 // ---------- References ----------
-export const REFERENCE_ROLES: { id: ReferenceRole; label: Localized; defaultName: string }[] = [
-  { id: 'character', label: L('인물/캐릭터', 'Character'), defaultName: 'the person' },
-  { id: 'product', label: L('제품', 'Product'), defaultName: 'the product' },
-  { id: 'place', label: L('장소', 'Place'), defaultName: 'the room' },
-  { id: 'firstFrame', label: L('첫 프레임', 'First frame'), defaultName: 'the first frame' },
-  { id: 'lastFrame', label: L('마지막 프레임', 'Last frame'), defaultName: 'the last frame' },
-  { id: 'screen', label: L('화면/UI', 'Screen / UI'), defaultName: 'the phone screen' },
+export const REFERENCE_ROLES: { id: ReferenceRole; kind: ReferenceKind; label: Localized; defaultName: string }[] = [
+  { id: 'character', kind: 'image', label: L('인물/캐릭터', 'Character'), defaultName: 'the person' },
+  { id: 'product', kind: 'image', label: L('제품', 'Product'), defaultName: 'the product' },
+  { id: 'place', kind: 'image', label: L('장소', 'Place'), defaultName: 'the room' },
+  { id: 'firstFrame', kind: 'image', label: L('첫 프레임', 'First frame'), defaultName: 'the first frame' },
+  { id: 'lastFrame', kind: 'image', label: L('마지막 프레임', 'Last frame'), defaultName: 'the last frame' },
+  { id: 'screen', kind: 'image', label: L('화면/UI', 'Screen / UI'), defaultName: 'the phone screen' },
+  // Video references (official guide §6 motion reference, §3 camera move): roles only, files stay in Muse.
+  { id: 'motion', kind: 'video', label: L('모션 (동작과 타이밍)', 'Motion (moves and timing)'), defaultName: 'the dance' },
+  { id: 'cameraMove', kind: 'video', label: L('카메라 무브 (프레이밍과 움직임)', 'Camera move (framing and movement)'), defaultName: 'the camera move' },
 ]
+
+/** Tag word per kind: @Image1, @Video1. */
+export const KIND_TAG: Record<ReferenceKind, string> = { image: 'Image', video: 'Video' }
+export const REFERENCE_KINDS = Object.keys(KIND_TAG) as ReferenceKind[]
+
+export const kindOf = (role: ReferenceRole): ReferenceKind => REFERENCE_ROLES.find((r) => r.id === role)!.kind
 
 /**
  * Roles that show the "extra detail" field. The note stays in the state when the

@@ -53,7 +53,7 @@ describe('App', () => {
   it('hides the extra-detail field when a reference role has no use for it', async () => {
     const user = setup()
     await user.click(screen.getByRole('button', { name: /Start from a blank form/ }))
-    const refs = await openGroup(user, 'Reference images')
+    const refs = await openGroup(user, 'References')
     await user.click(refs.getByRole('button', { name: /Add reference/ }))
     await user.type(refs.getByLabelText('Name'), 'Mina')
     expect(refs.queryByLabelText('Extra detail (optional)')).not.toBeNull()
@@ -184,7 +184,7 @@ describe('accessibility', () => {
   it('focuses a new reference, and the add button once the last one is removed', async () => {
     const user = setup()
     await user.click(screen.getByRole('button', { name: /Start from a blank form/ }))
-    const refs = await openGroup(user, 'Reference images')
+    const refs = await openGroup(user, 'References')
     await user.click(refs.getByRole('button', { name: /Add reference/ }))
     expect(document.activeElement).toBe(refs.getByLabelText('Role'))
     await user.click(refs.getByRole('button', { name: 'Remove @Image1' }))
@@ -287,7 +287,7 @@ describe('edit safety', () => {
   it('reorders references, which renumbers their tags', async () => {
     const user = setup()
     await user.click(screen.getByRole('button', { name: /Start from a blank form/ }))
-    const refs = await openGroup(user, 'Reference images')
+    const refs = await openGroup(user, 'References')
     for (const name of ['Mina', 'the lip oil']) {
       await user.click(refs.getByRole('button', { name: /Add reference/ }))
       await user.type(refs.getAllByLabelText('Name').at(-1)!, name)
@@ -400,5 +400,27 @@ describe('A/B variants', () => {
     await user.selectOptions(preview.getByLabelText('Setting to vary'), 'tone')
     expect(preview.getByText('With the current form, this setting does not change the prompt.')).toBeTruthy()
     expect(preview.queryAllByRole('tab')).toHaveLength(0)
+  })
+})
+
+describe('video references', () => {
+  it('adds a motion video with its own @Video tag and attach order', async () => {
+    const user = setup()
+    await user.click(screen.getByRole('button', { name: /^Dance \/ trend/ }))
+    const refs = await openGroup(user, 'References')
+    expect(refs.getByText(/Have the original trend video\?/)).toBeTruthy()
+    for (const role of ['character', 'motion']) {
+      await user.click(refs.getByRole('button', { name: /Add reference/ }))
+      await user.selectOptions(refs.getAllByLabelText('Role').at(-1)!, role)
+    }
+    await user.type(refs.getAllByLabelText('Name')[0], 'Jiwoo')
+    const groups = [...refs.getAllByLabelText('Role')[1].querySelectorAll('optgroup')].map((g) => g.label)
+    expect(groups).toEqual(['Image', 'Video'])
+    expect(refs.getAllByRole('listitem').map((li) => li.querySelector('strong')?.textContent)).toEqual(['@Image1', '@Video1'])
+    expect(refs.getByRole('button', { name: 'Remove @Video1' })).toBeTruthy()
+    expect(refs.queryAllByLabelText('Extra detail (optional)')).toHaveLength(1) // only the character
+    expect(promptText()).toContain('Jiwoo performs the dance from @Video1')
+    const attach = within(screen.getByRole('heading', { name: 'Attach in Muse in this order, per kind' }).closest('section')!)
+    expect(attach.getAllByRole('listitem').map((li) => li.querySelector('code')?.textContent)).toEqual(['@Image1', '@Video1'])
   })
 })

@@ -3,7 +3,10 @@
 
 import type { ReferenceRole } from './types'
 
-/** Per-role sentence that tells the model what a reference is for. `{ref}` = "Name from @ImageN". */
+/**
+ * Per-role sentence that tells the model what a reference is for. `{ref}` = "Name from @ImageN";
+ * `{subject}` = the first character's name, or "The person".
+ */
 export const REFERENCE_ROLE_SENTENCE: Record<ReferenceRole, string> = {
   character: 'Keep {ref} exactly as shown: face, hair, body, outfit and accessories stay the same throughout.',
   product: 'Keep {ref} exactly as shown: shape, scale, color, materials and printed lettering stay unchanged throughout.',
@@ -11,6 +14,8 @@ export const REFERENCE_ROLE_SENTENCE: Record<ReferenceRole, string> = {
   firstFrame: 'Open on {ref} as the exact first frame.',
   lastFrame: 'End on {ref} as the exact last frame.',
   screen: 'Use {ref} for the screen content only; it stays exactly as shown.',
+  motion: '{subject} performs {ref}, following its moves, timing and body positions.',
+  cameraMove: 'Copy the camera move and framing of {ref}; the people and the place come from this prompt and the image references.',
 }
 
 /** Line for the closing References list. `{tag}` = "@ImageN", `{name}` = reference name. */
@@ -21,6 +26,8 @@ export const REFERENCE_LIST_LINE: Record<ReferenceRole, string> = {
   firstFrame: '{tag}: the first frame.',
   lastFrame: '{tag}: the last frame.',
   screen: '{tag}: {name}, screen content only.',
+  motion: '{tag}: {name}, motion only.',
+  cameraMove: '{tag}: {name}, camera move and framing only.',
 }
 
 export const HIDE_SHEET_LAYOUT =

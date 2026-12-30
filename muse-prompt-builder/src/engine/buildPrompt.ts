@@ -1,7 +1,7 @@
 // Template engine: FormState -> Muse Video 2 prompt.
 // Pure functions, no randomness. Block order follows PLAN.md "출력 규칙".
 
-import { findOption, LANGUAGES, NON_PHOTOREAL_VISUALS, NOTE_ROLES, optionsForPov, REFERENCE_ROLES, type CatalogKey } from '../data/options'
+import { findOption, KIND_TAG, kindOf, LANGUAGES, NON_PHOTOREAL_VISUALS, NOTE_ROLES, optionsForPov, REFERENCE_ROLES, type CatalogKey } from '../data/options'
 import {
   CONTINUOUS_SHOT,
   DIALOGUE_RULE,
@@ -29,11 +29,16 @@ import {
 import {
   DIALOGUE_SPLIT_WARN_SECONDS,
   MAX_REFERENCE_IMAGES,
+  MAX_REFERENCE_VIDEOS,
+  MOTION_PROMPT_MAX_WORDS,
+  OUTPUT_SIZES,
   type Beat,
   type FormState,
   type OnScreenText,
   type PresetId,
   type Ratio,
+  type ReferenceItem,
+  type ReferenceKind,
   type ReferenceRole,
 } from '../data/types'
 import { researchChecks } from './checks'
@@ -46,12 +51,13 @@ export interface AttachItem {
   tag: string
   name: string
   role: ReferenceRole
+  kind: ReferenceKind
 }
 
 export interface BuildResult {
   prompt: string
   warnings: Warning[]
-  /** Order in which the user must attach images in Muse so @ImageN tags line up. */
+  /** Order in which the user must attach files in Muse so the tags line up: images, then videos. */
   attachOrder: AttachItem[]
 }
 
@@ -98,19 +104,32 @@ interface ResolvedRef {
   tag: string
   name: string
   role: ReferenceRole
+  kind: ReferenceKind
   /** "Mina from @Image1" */
   label: string
   /** Empty for roles without a note field, even if the state still holds one. */
   note: string
 }
 
+/** @tag per reference: each media kind counts from 1 in list order (@Image1, @Image2, @Video1). */
+export function referenceTags(references: ReferenceItem[]): string[] {
+  const count: Partial<Record<ReferenceKind, number>> = {}
+  return references.map((r) => {
+    const kind = kindOf(r.role)
+    count[kind] = (count[kind] ?? 0) + 1
+    return `@${KIND_TAG[kind]}${count[kind]}`
+  })
+}
+
+/** Images first, then videos, each kind in list order (the order Muse numbers them). */
 function resolveReferences(state: FormState): ResolvedRef[] {
-  return state.references.map((r, i) => {
-    const tag = `@Image${i + 1}`
+  const tags = referenceTags(state.references)
+  const refs = state.references.map((r, i) => {
     const name = clean(r.name) || REFERENCE_ROLES.find((x) => x.id === r.role)!.defaultName
     const note = NOTE_ROLES.includes(r.role) ? clean(r.note) : ''
-    return { tag, name, role: r.role, label: `${name} from ${tag}`, note }
+    return { tag: tags[i], name, role: r.role, kind: kindOf(r.role), label: `${name} from ${tags[i]}`, note }
   })
+  return [...refs.filter((r) => r.kind === 'image'), ...refs.filter((r) => r.kind !== 'image')]
 }
 
 /** Prompt text for an option, dropping (and reporting) options that don't fit the POV. */
@@ -165,12 +184,16 @@ function formatLine(state: FormState): string {
 
 /** Role sentence (plus note) per reference, then the sheet-hiding sentence if it applies. */
 function referenceLines(refs: ResolvedRef[], state: FormState): string[] {
-  const lines = refs.map((r) => {
-    const base = fill(REFERENCE_ROLE_SENTENCE[r.role], { ref: r.label })
+  // A motion reference is performed by the first character, introduced above as "Name from @ImageN".
+  const subject = capitalize(defaultSpeakerOf(refs) ?? 'The person')
+  const sentenceFor = (r: ResolvedRef) => {
+    const base = fill(REFERENCE_ROLE_SENTENCE[r.role], { ref: r.label, subject })
     return r.note ? `${base} ${capitalize(r.name)}: ${sentence(r.note)}` : base
-  })
+  }
+  const lines = refs.filter((r) => r.kind === 'image').map(sentenceFor)
   const hasSheet = refs.some((r) => r.role === 'character' || r.role === 'product')
   if (state.hideSheetLayout && hasSheet) lines.push(HIDE_SHEET_LAYOUT)
+  lines.push(...refs.filter((r) => r.kind !== 'image').map(sentenceFor))
   return lines
 }
 
@@ -402,7 +425,12 @@ export function buildPrompt(state: FormState): BuildResult {
   const warnings: Warning[] = []
   const refs = resolveReferences(state)
 
-  if (refs.length > MAX_REFERENCE_IMAGES) warnings.push(makeWarning('tooManyReferences', { count: refs.length }))
+  const images = refs.filter((r) => r.kind === 'image').length
+  const videos = refs.filter((r) => r.kind === 'video')
+  if (images > MAX_REFERENCE_IMAGES) warnings.push(makeWarning('tooManyReferences', { count: images }))
+  if (videos.length > MAX_REFERENCE_VIDEOS) warnings.push(makeWarning('tooManyVideos', { count: videos.length }))
+  if (videos.length > 0) warnings.push(makeWarning('videoInputRules', { size: OUTPUT_SIZES[state.format.ratio] }))
+  if (videos.some((r) => r.role === 'cameraMove')) warnings.push(makeWarning('castFromVideo'))
   validateTimeline(state, warnings)
   validateOnScreenText(state, warnings)
   const visual = findOption('visual', state.style.visual)
@@ -447,12 +475,16 @@ export function buildPrompt(state: FormState): BuildResult {
   }
 
   warnings.push(...researchChecks(state, hasDialogue, prompt))
+  const words = prompt.split(/\s+/).filter(Boolean).length
+  if (videos.some((r) => r.role === 'motion') && words > MOTION_PROMPT_MAX_WORDS) {
+    warnings.push(makeWarning('motionPromptLong', { words }))
+  }
   if (prompt.length > MAX_PROMPT_CHARS) warnings.push(makeWarning('promptTooLong', { length: prompt.length }))
 
   return {
     prompt,
     warnings: dedupeWarnings(warnings),
-    attachOrder: refs.map(({ tag, name, role }) => ({ tag, name, role })),
+    attachOrder: refs.map(({ tag, name, role, kind }) => ({ tag, name, role, kind })),
   }
 }
 

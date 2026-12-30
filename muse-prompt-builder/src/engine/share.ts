@@ -10,6 +10,7 @@ import {
   DURATION_MAX,
   DURATION_MIN,
   MAX_REFERENCE_IMAGES,
+  MAX_REFERENCE_VIDEOS,
   RATIOS,
   type Beat,
   type FormState,
@@ -142,7 +143,7 @@ export function sanitizeState(raw: unknown): FormState | null {
       continuous: bool(format.continuous, d.format.continuous),
     },
     situation: text(raw.situation),
-    references: list(raw.references, MAX_REFERENCE_IMAGES)
+    references: list(raw.references, MAX_REFERENCE_IMAGES + MAX_REFERENCE_VIDEOS)
       .map(obj)
       .filter((r) => ROLE_IDS.includes(r.role as ReferenceRole))
       .map((r) => ({ id: newId(), role: r.role as ReferenceRole, name: text(r.name), note: text(r.note) })),
