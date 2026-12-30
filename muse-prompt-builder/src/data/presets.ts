@@ -30,6 +30,7 @@ export const PRESETS: Preset[] = [
       { start: 2, end: 7, hint: L('본론: 제품/이야기 보여 주기', 'Body: show the product or story') },
       { start: 7, end: 10, hint: L('마무리 한마디', 'Closing line') },
     ],
+    recommendExpand: false,
     openGroups: ['situation', 'references', 'timeline', 'voice', 'performance'],
   },
   {
@@ -52,6 +53,7 @@ export const PRESETS: Preset[] = [
       { start: 3, end: 9, hint: L('디테일/사용 장면', 'Details or product in use') },
       { start: 9, end: 12, hint: L('엔드카드: 제품 + 문구', 'End card: product and tagline') },
     ],
+    recommendExpand: true,
     openGroups: ['references', 'onScreenText', 'camera', 'timeline', 'audio'],
   },
   {
@@ -78,6 +80,7 @@ export const PRESETS: Preset[] = [
       { start: 8, end: 10, hint: L('동작 3', 'Move 3') },
       { start: 10, end: 12, hint: L('카메라로 다가오며 마무리', 'Finish close to the camera') },
     ],
+    recommendExpand: true,
     openGroups: ['references', 'timeline', 'realism', 'audio'],
   },
   {
@@ -104,6 +107,7 @@ export const PRESETS: Preset[] = [
       { start: 9, end: 12, hint: L('장면 3 (다시 고조)', 'Scene 3 (builds again)') },
       { start: 12, end: 15, hint: L('결정 컷: 윙크, 미소', 'Final shot: wink, smile') },
     ],
+    recommendExpand: true,
     openGroups: ['references', 'scene', 'style', 'camera', 'timeline', 'audio'],
   },
   {
@@ -128,6 +132,7 @@ export const PRESETS: Preset[] = [
       { start: 4, end: 11, hint: L('핵심 대사', 'Main lines') },
       { start: 11, end: 15, hint: L('감정이 한 번 흔들림, 정적', 'One crack of feeling, then silence') },
     ],
+    recommendExpand: false,
     openGroups: ['situation', 'references', 'timeline', 'performance', 'voice'],
   },
 ]
