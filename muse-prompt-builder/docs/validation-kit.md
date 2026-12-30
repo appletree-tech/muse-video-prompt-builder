@@ -124,7 +124,7 @@ No captions or subtitles. No titles or added text.
 - **첨부할 이미지 (이 순서대로):**
   - @Image1: 음료 캔 제품 사진 1장 (흰 배경이면 좋음)
 
-### 버전 1: 템플릿 그대로 (상세 모드, 245단어)
+### 버전 1: 템플릿 그대로 (상세 모드, 256단어)
 
 아래를 그대로 Muse에 붙여 넣으세요.
 
@@ -139,18 +139,18 @@ Setting: a sunlit rooftop table with ice and halved yuzu fruit.
 Light: soft diffused studio lighting, neutral white balance.
 Mood: sleek and luxurious.
 
-Camera: close-up on the face, eye-level angle, the camera orbits around the subject, macro lens for close detail.
+Camera: close-up on the product, eye-level angle, the camera orbits around the subject, macro lens for close detail.
 Look: polished photoreal commercial, vivid saturated colors, clean digital image.
 
 0–3s: Close on the can from the side as cold droplets run down it.
 3–9s: A hand lifts the can and cracks it open; fizz rises and ice clinks in a glass as it is poured.
 9–12s: The can stands beside the full glass; the end card text appears to the left of the can.
 
-The end card reads exactly "Bright by nature.". All lettering is already printed before the shot begins and stays unchanged through every camera move. Every other surface carries no writing.
+From about 9 seconds in, the end card shows exactly "Bright by nature." The lettering on the end card stays still and unchanged until the end. Every other surface carries no writing, apart from the lettering already on the can.
 
-Music: upbeat instrumental pop, 120 BPM, playing from the first frame to the last. Cuts and key moves land on the beat of the music. No speech.
+Music: upbeat instrumental pop, 120 BPM, playing from the first frame to the last. Key moves land on the beat of the music. No speech.
 
-It ends on a confident final pose, held for a beat.
+The camera settles and ends on the product, held still for the last moment.
 
 No captions or subtitles. No watermark.
 
@@ -200,18 +200,18 @@ Setting: a sunlit rooftop table with ice and halved yuzu fruit.
 Light: soft diffused studio lighting, neutral white balance.
 Mood: sleek and luxurious.
 
-Camera: close-up on the face, eye-level angle, the camera orbits around the subject, macro lens for close detail.
+Camera: close-up on the product, eye-level angle, the camera orbits around the subject, macro lens for close detail.
 Look: polished photoreal commercial, vivid saturated colors, clean digital image.
 
 0–3s: Close on the can from the side as cold droplets run down it.
 3–9s: A hand lifts the can and cracks it open; fizz rises and ice clinks in a glass as it is poured.
 9–12s: The can stands beside the full glass; the end card text appears to the left of the can.
 
-The end card reads exactly "Bright by nature.". All lettering is already printed before the shot begins and stays unchanged through every camera move. Every other surface carries no writing.
+From about 9 seconds in, the end card shows exactly "Bright by nature." The lettering on the end card stays still and unchanged until the end. Every other surface carries no writing, apart from the lettering already on the can.
 
-Music: upbeat instrumental pop, 120 BPM, playing from the first frame to the last. Cuts and key moves land on the beat of the music. No speech.
+Music: upbeat instrumental pop, 120 BPM, playing from the first frame to the last. Key moves land on the beat of the music. No speech.
 
-It ends on a confident final pose, held for a beat.
+The camera settles and ends on the product, held still for the last moment.
 
 No captions or subtitles. No watermark.
 

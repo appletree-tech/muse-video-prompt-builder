@@ -41,11 +41,24 @@ export const SILENT_VIDEO = 'Completely silent: no speech, no music, no sound ef
 export const MUSIC_FROM_START = 'playing from the first frame to the last'
 
 export const SYNC_CUTS_TO_BEAT = 'Cuts and key moves land on the beat of the music.'
+/** Beat sync for a continuous shot, which has no cuts to land. */
+export const SYNC_MOVES_TO_BEAT = 'Key moves land on the beat of the music.'
 
-/** On-screen text: `{text}` and `{surface}`. Official guide pattern. */
-export const ON_SCREEN_TEXT_LINE = '{surface} reads exactly "{text}".'
-export const ON_SCREEN_TEXT_RULE =
-  'All lettering is already printed before the shot begins and stays unchanged through every camera move. Every other surface carries no writing.'
+// On-screen text, official guide pattern: exact words in quotes, the surface they are
+// on, lettering already printed, and the surfaces that stay blank. The engine closes
+// each quoted line with a period unless the text already ends a sentence.
+/** `{surface}`, `{text}`. */
+export const ON_SCREEN_TEXT_LINE = '{surface} reads exactly "{text}"'
+export const ON_SCREEN_TEXT_PRINTED =
+  'All lettering is already printed before the shot begins and stays unchanged through every camera move.'
+/** Text that appears partway, e.g. an end card (official product-ad cookbook). `{from}` = "9 seconds". */
+export const ON_SCREEN_TEXT_TIMED = 'From about {from} in, {surface} shows exactly "{text}"'
+export const ON_SCREEN_TEXT_TIMED_HOLD = 'The lettering on {surface} stays still and unchanged until the end.'
+export const ON_SCREEN_TEXT_BLANK = 'Every other surface carries no writing.'
+/** Products and screens already carry lettering of their own. `{names}` = "the can and the phone screen". */
+export const ON_SCREEN_TEXT_BLANK_EXCEPT = 'Every other surface carries no writing, apart from the lettering already on {names}.'
+/** Replaces the "no added text" exclusion when the user asked for on-screen text. */
+export const NO_EXTRA_TEXT_WITH_OST = 'No titles or overlay text beyond the lettering described above.'
 
 /**
  * "Flesh out" instruction: the user's chatbot adds scene-specific detail to the

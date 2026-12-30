@@ -16,6 +16,12 @@ export type WarningCode =
   | 'cutsConflict'
   | 'customExclusionTip'
   | 'voiceWithoutDialogue'
+  | 'ostNoSurface'
+  | 'ostTimeOutOfRange'
+  | 'realismWithStylized'
+  | 'endingNeedsDialogue'
+  | 'endingVsLastFrame'
+  | 'languageMismatch'
   | 'nearlyEmpty'
 
 export interface Warning {
@@ -95,6 +101,54 @@ export const WARNING_DEFS: Record<WarningCode, { level: WarningLevel; message: (
       L(
         '말하는 대사가 없어서 목소리 설명은 프롬프트에 넣지 않았어요.',
         'There are no spoken lines, so the voice description was left out.',
+      ),
+  },
+  ostNoSurface: {
+    level: 'info',
+    message: (p) =>
+      L(
+        `화면 속 문구 ${p.index}의 위치가 비어 있어서 "the screen"으로 썼어요. 글자가 쓰일 곳(예: the can label, the end card)을 적어 주세요.`,
+        `On-screen text ${p.index} has no surface, so it was written as "the screen". Say where it appears, e.g. "the can label" or "the end card".`,
+      ),
+  },
+  ostTimeOutOfRange: {
+    level: 'warn',
+    message: (p) =>
+      L(
+        `화면 속 문구 ${p.index}가 ${p.from}초에 나오는데 영상은 ${p.duration}초예요. 시점을 앞당기거나 영상을 늘려 주세요.`,
+        `On-screen text ${p.index} appears at ${p.from}s, but the clip is ${p.duration}s long. Move it earlier or make the clip longer.`,
+      ),
+  },
+  realismWithStylized: {
+    level: 'warn',
+    message: (p) =>
+      L(
+        `사실감 문장(피부 모공, 깜빡임 등)은 실사용이에요. "${p.styleKo}" 스타일과 함께 쓰면 화풍이 섞일 수 있어요. 사실감을 끄는 걸 권해요.`,
+        `The realism lines (skin pores, blinking) are for live action. With "${p.styleEn}" they can pull the look toward photoreal; consider turning realism off.`,
+      ),
+  },
+  endingNeedsDialogue: {
+    level: 'info',
+    message: (p) =>
+      L(
+        `"${p.endingKo}" 엔딩은 대사가 있을 때만 맞아요. 지금은 대사가 없어서 엔딩 문장을 뺐어요.`,
+        `The "${p.endingEn}" ending needs a spoken line, and there is none, so the ending sentence was left out.`,
+      ),
+  },
+  endingVsLastFrame: {
+    level: 'info',
+    message: (p) =>
+      L(
+        `마지막 프레임 참조가 끝 장면을 정하므로 "${p.endingKo}" 엔딩 문장은 뺐어요.`,
+        `The last-frame reference sets the final shot, so the "${p.endingEn}" ending sentence was left out.`,
+      ),
+  },
+  languageMismatch: {
+    level: 'warn',
+    message: (p) =>
+      L(
+        `대사 언어 설정(${p.languageKo})과 대사의 글자(${p.scriptKo})가 달라요. 프롬프트에는 "speaking ${p.prompt}"가 들어가요. 목소리 그룹에서 언어를 확인해 주세요.`,
+        `The lines are written in ${p.scriptEn}, but the spoken language is set to ${p.languageEn}, so the prompt says "speaking ${p.prompt}". Check the language in the Voice group.`,
       ),
   },
   nearlyEmpty: {

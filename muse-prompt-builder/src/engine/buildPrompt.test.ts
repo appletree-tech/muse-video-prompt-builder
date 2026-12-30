@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { emptyFormState } from '../data/defaults'
+import { findOption } from '../data/options'
 import { PRESETS, applyPreset } from '../data/presets'
 import type { FormState } from '../data/types'
 import { buildExpandInstruction, buildPrompt, buildRefineInstruction, sentence } from './buildPrompt'
@@ -76,7 +77,7 @@ describe('detailed mode', () => {
 
   it('emits on-screen text with the official lettering rule', () => {
     const s = applyPreset('productAd')
-    s.onScreenText = [{ id: 't1', text: 'BRIGHTWATER', surface: 'the can label' }]
+    s.onScreenText = [{ id: 't1', text: 'BRIGHTWATER', surface: 'the can label', from: null }]
     const { prompt } = buildPrompt(s)
     expect(prompt).toContain('The can label reads exactly "BRIGHTWATER".')
     expect(prompt).toContain('Every other surface carries no writing.')
@@ -148,7 +149,7 @@ function fillAllFreeText(s: FormState) {
   s.timeline = [{ id: 'b', start: 0, end: 4, action: m('action'), expression: m('expression'), speaker: m('speaker'), line: m('line') }]
   s.performance.emotion = m('emotion')
   s.voice.description = m('voicedesc')
-  s.onScreenText = [{ id: 't', text: m('osttext'), surface: m('ostsurface') }]
+  s.onScreenText = [{ id: 't', text: m('osttext'), surface: m('ostsurface'), from: null }]
   s.audio.sfx = m('sfx')
   s.audio.musicMode = 'music'
   s.audio.musicMood = m('musicmood')
@@ -217,6 +218,163 @@ describe('user input parity', () => {
     s.timeline[1].line = '…너 언제 왔어?'
     expect(codes(s)).not.toContain('voiceWithoutDialogue')
     expect(buildPrompt(s).prompt).toContain('Voice: a low, tired voice')
+  })
+})
+
+describe('contradictions', () => {
+  it('never pairs a continuous shot with cuts on the beat', () => {
+    for (const p of PRESETS) {
+      for (const continuous of [true, false]) {
+        const s = applyPreset(p.id)
+        s.format.continuous = continuous
+        s.audio.musicMode = 'music'
+        s.audio.syncCutsToBeat = true
+        const prompt = buildPrompt(s).prompt
+        if (continuous) {
+          expect(prompt).not.toContain('Cuts and')
+          expect(prompt).toContain('Key moves land on the beat of the music.')
+        } else {
+          expect(prompt).toContain('Cuts and key moves land on the beat of the music.')
+        }
+      }
+    }
+  })
+
+  it('keeps the product ad default on the product, not on a face or a pose', () => {
+    const { prompt, warnings } = buildPrompt(applyPreset('productAd'))
+    expect(prompt).toContain('close-up on the product')
+    expect(prompt).toContain('The camera settles and ends on the product, held still for the last moment.')
+    expect(prompt).not.toMatch(/on the face|confident final pose|Cuts and/)
+    expect(warnings.filter((w) => w.level !== 'info')).toEqual([])
+  })
+
+  it('exempts lettering already on products and screens from the blank-surface rule', () => {
+    const s = applyPreset('productAd')
+    s.references = [
+      { id: 'r', role: 'product', name: 'the can', note: '' },
+      { id: 's', role: 'screen', name: 'the phone screen', note: '' },
+    ]
+    s.onScreenText = [{ id: 't', text: 'SALE', surface: 'the shelf sign', from: null }]
+    const { prompt } = buildPrompt(s)
+    expect(prompt).toContain('Every other surface carries no writing, apart from the lettering already on the can and the phone screen.')
+    expect(prompt).toContain('printed lettering stay unchanged') // the product sentence is unchanged
+  })
+
+  it('times text that appears partway and keeps it out of the printed-lettering rule', () => {
+    const s = applyPreset('productAd')
+    s.onScreenText[0].text = 'Bright by nature.' // the preset's end card row, from 9 s
+    const timed = buildPrompt(s).prompt
+    expect(timed).toContain(
+      'From about 9 seconds in, the end card shows exactly "Bright by nature." The lettering on the end card stays still and unchanged until the end.',
+    )
+    expect(timed).not.toContain('already printed before the shot begins')
+    s.onScreenText.push({ id: 'u', text: 'BRIGHTWATER', surface: 'the can label', from: null })
+    expect(buildPrompt(s).prompt).toContain('The can label reads exactly "BRIGHTWATER". All lettering is already printed before the shot begins')
+    s.onScreenText = [{ id: 'z', text: 'NOW', surface: 'the sign', from: 0 }] // 0 = from the start
+    expect(buildPrompt(s).prompt).toContain('The sign reads exactly "NOW". All lettering is already printed')
+  })
+
+  it('does not stack punctuation after quoted text', () => {
+    const s = applyPreset('productAd')
+    s.onScreenText = [
+      { id: 'a', text: 'Bright by nature.', surface: 'the label', from: null },
+      { id: 'b', text: 'Really?', surface: 'the sign', from: 3 },
+      { id: 'c', text: 'SALE', surface: 'the tag', from: null },
+    ]
+    const { prompt } = buildPrompt(s)
+    expect(prompt).not.toMatch(/[.!?]"\./)
+    expect(prompt).toContain('The label reads exactly "Bright by nature."')
+    expect(prompt).toContain('The tag reads exactly "SALE".')
+    expect(prompt).toContain('From about 3 seconds in, the sign shows exactly "Really?" The lettering')
+  })
+
+  it('swaps "no added text" for a line that allows the requested lettering', () => {
+    const s = applyPreset('ugcTalkingHead')
+    expect(buildPrompt(s).prompt).toContain('No titles or added text.')
+    s.onScreenText = [{ id: 't', text: '50% OFF', surface: 'the phone screen', from: null }]
+    for (const outputMode of ['concise', 'detailed'] as const) {
+      const p = buildPrompt({ ...s, outputMode }).prompt
+      expect(p).toContain('No titles or overlay text beyond the lettering described above.')
+      expect(p).not.toContain('No titles or added text.')
+    }
+  })
+})
+
+describe('consistency warnings', () => {
+  it('ostNoSurface: text without a surface', () => {
+    const s = applyPreset('productAd')
+    s.onScreenText = [{ id: 't', text: 'SALE', surface: '', from: null }]
+    expect(codes(s)).toContain('ostNoSurface')
+    expect(buildPrompt(s).prompt).toContain('The screen reads exactly "SALE".')
+    s.onScreenText[0].surface = 'the shelf tag'
+    expect(codes(s)).not.toContain('ostNoSurface')
+    expect(codes(applyPreset('productAd'))).not.toContain('ostNoSurface') // the preset's row is still empty
+  })
+
+  it('ostTimeOutOfRange: text that would appear after the clip ends', () => {
+    const s = applyPreset('productAd')
+    s.onScreenText[0].text = 'Bright by nature.'
+    expect(codes(s)).not.toContain('ostTimeOutOfRange')
+    s.onScreenText[0].from = 12
+    expect(codes(s)).toContain('ostTimeOutOfRange')
+  })
+
+  it('realismWithStylized: realism lines with a non-photoreal style', () => {
+    const s = applyPreset('animeMv')
+    expect(codes(s)).not.toContain('realismWithStylized')
+    s.realism = true
+    expect(codes(s)).toContain('realismWithStylized')
+    s.style.visual = 'photorealFilm'
+    expect(codes(s)).not.toContain('realismWithStylized')
+  })
+
+  it('endingNeedsDialogue: the quiet hold after the last line needs a line', () => {
+    const s = applyPreset('cinematicActing')
+    expect(codes(s)).toContain('endingNeedsDialogue')
+    expect(buildPrompt(s).prompt).not.toContain('The last word comes')
+    expect(buildPrompt(s).prompt).toContain('No speech.')
+    s.timeline[1].line = '…너 언제 왔어?'
+    expect(codes(s)).not.toContain('endingNeedsDialogue')
+    expect(buildPrompt(s).prompt).toContain('The last word comes a few seconds before the end')
+  })
+
+  it('endingVsLastFrame: a last-frame reference wins over cut-off, loop and mid-motion endings', () => {
+    for (const ending of ['cutOff', 'loop', 'stillMoving']) {
+      const s = sampleUgc()
+      s.ending = ending
+      expect(codes(s)).not.toContain('endingVsLastFrame')
+      s.references.push({ id: 'lf', role: 'lastFrame', name: '', note: '' })
+      for (const outputMode of ['concise', 'detailed'] as const) {
+        const r = buildPrompt({ ...s, outputMode })
+        expect(r.warnings.map((w) => w.code)).toContain('endingVsLastFrame')
+        expect(r.prompt).toContain('End on the last frame from @Image3 as the exact last frame.')
+        expect(r.prompt).not.toContain(findOption('ending', ending)!.prompt)
+      }
+    }
+    const s = sampleUgc()
+    s.ending = 'heroPose'
+    s.references.push({ id: 'lf', role: 'lastFrame', name: '', note: '' })
+    expect(codes(s)).not.toContain('endingVsLastFrame')
+  })
+
+  it('languageMismatch: lines written in another script than the spoken language', () => {
+    const s = sampleUgc() // Korean lines, language Korean
+    expect(codes(s)).not.toContain('languageMismatch')
+    s.timeline[0].line = 'Okay, I have to tell you about this.'
+    s.timeline[1].line = 'It is not sticky at all.'
+    s.timeline[2].line = 'Link in bio, bye!'
+    expect(codes(s)).toContain('languageMismatch')
+    expect(buildPrompt(s).prompt).toContain('speaking Korean') // output is unchanged; the user decides
+    expect(codes({ ...s, outputMode: 'concise' })).not.toContain('languageMismatch') // concise has no language line
+    s.voice.language = 'enUS'
+    expect(codes(s)).not.toContain('languageMismatch')
+    s.voice.language = null
+    expect(codes(s)).not.toContain('languageMismatch')
+    const ja = sampleUgc()
+    ja.timeline.forEach((b) => (b.line = 'ちょっと待って、これ本当に言わなきゃ。'))
+    expect(codes(ja)).toContain('languageMismatch')
+    ja.voice.language = 'ja'
+    expect(codes(ja)).not.toContain('languageMismatch')
   })
 })
 

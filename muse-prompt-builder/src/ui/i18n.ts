@@ -112,10 +112,14 @@ export const UI = {
   // realism
   realismToggle: L('UGC 사실감 문장 넣기 (피부 질감, 뷰티필터 없음, 자연스러운 깜빡임, 손 정확도)', 'Add UGC realism lines (skin texture, no beauty filter, natural blinking, accurate hands)'),
   // on-screen text
-  ostHelp: L('화면에 나올 글자를 정확히 적고, 어디에 쓰이는지 적어요. 나머지 면은 비어 있게 처리돼요.', 'Write the exact words and where they appear. Every other surface stays blank.'),
+  ostHelp: L(
+    '화면에 나올 글자를 정확히 적고, 어디에 쓰이는지 적어요. 시점을 비우면 처음부터 인쇄된 글자로, 적으면 그 시점부터 끝까지 나와요(엔드카드). 나머지 면은 비어 있게 처리돼요.',
+    'Write the exact words and where they appear. Leave the time blank for lettering that is there from the start, or set it for text that appears later, like an end card. Every other surface stays blank.',
+  ),
   ostText: L('문구', 'Text'),
   ostSurface: L('위치', 'Surface'),
   ostSurfacePlaceholder: L('예: the can label, the phone screen', 'e.g. the can label, the phone screen'),
+  ostFrom: L('나오는 시점 (초, 비우면 처음부터)', 'Appears at (s, blank = from the start)'),
   addText: L('문구 추가', 'Add text'),
   // audio
   sfx: L('효과음, 환경음', 'Sound effects, ambience'),
@@ -129,6 +133,7 @@ export const UI = {
   musicMood: L('음악 분위기', 'Music mood'),
   musicFromStart: L('첫 프레임부터 음악 시작 (끄면 모델이 인트로를 둘 수 있어요)', 'Music starts on the first frame (off lets the model add an intro)'),
   syncCuts: L('컷과 주요 동작을 비트에 맞추기', 'Land cuts and key moves on the beat'),
+  syncMoves: L('주요 동작을 비트에 맞추기', 'Land key moves on the beat'),
   // ending & exclusions
   ending: L('끝맺음', 'Ending'),
   standardExclusions: L('기본 제외 항목', 'Standard exclusions'),

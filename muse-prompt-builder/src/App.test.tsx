@@ -79,6 +79,22 @@ describe('App', () => {
     }
   })
 
+  it('fills the product ad end card at its time and syncs only moves in a continuous shot', async () => {
+    const user = setup()
+    await user.click(screen.getByRole('button', { name: /^Product ad/ }))
+    const ost = await openGroup(user, 'On-screen text')
+    expect((ost.getByLabelText('Surface') as HTMLInputElement).value).toBe('the end card')
+    expect((ost.getByLabelText('Appears at (s, blank = from the start)') as HTMLInputElement).value).toBe('9')
+    await user.type(ost.getByLabelText('Text'), 'Bright by nature.')
+    expect(promptText()).toContain('From about 9 seconds in, the end card shows exactly "Bright by nature."')
+    const sound = await openGroup(user, 'Sound')
+    expect(sound.getByLabelText('Land key moves on the beat')).toBeTruthy()
+    expect(promptText()).not.toContain('Cuts and')
+    await user.click((await openGroup(user, 'Basics')).getByLabelText('One continuous shot, no cuts'))
+    expect(sound.getByLabelText('Land cuts and key moves on the beat')).toBeTruthy()
+    expect(promptText()).toContain('Cuts and key moves land on the beat of the music.')
+  })
+
   it('copies exactly the previewed prompt', async () => {
     const user = setup()
     await user.click(screen.getByRole('button', { name: /^Product ad/ }))

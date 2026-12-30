@@ -56,6 +56,8 @@ export interface OnScreenText {
   text: string
   /** Where it appears, e.g. "the phone screen", "the can label". */
   surface: string
+  /** Second it appears at, e.g. an end card. null (or 0) = already printed when the shot begins. */
+  from: number | null
 }
 
 export type MusicMode = 'music' | 'none' | 'silentVideo'
@@ -138,8 +140,10 @@ export interface Preset {
   label: Localized
   description: Localized
   /** Values merged over the empty form state. */
-  values: Omit<Partial<FormState>, 'timeline' | 'presetId'> & {
+  values: Omit<Partial<FormState>, 'timeline' | 'presetId' | 'onScreenText'> & {
     format: FormState['format']
+    /** Pre-laid rows (text usually empty, so nothing is emitted until filled); ids come from applyPreset. */
+    onScreenText?: Omit<OnScreenText, 'id'>[]
   }
   timeline: BeatTemplate[]
   /**
