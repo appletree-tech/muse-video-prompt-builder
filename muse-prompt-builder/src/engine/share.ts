@@ -4,7 +4,7 @@
 // sanitizeState: only known fields, known option ids and bounded values survive.
 
 import { emptyFormState, newId } from '../data/defaults'
-import { CATALOGS, REFERENCE_ROLES, type CatalogKey } from '../data/options'
+import { CATALOGS, REFERENCE_ROLES, resolveDelivery, type CatalogKey } from '../data/options'
 import { PRESETS } from '../data/presets'
 import {
   DURATION_MAX,
@@ -179,7 +179,7 @@ export function sanitizeState(raw: unknown): FormState | null {
       })),
     performance: {
       emotion: text(performance.emotion),
-      delivery: options('delivery', performance.delivery),
+      delivery: resolveDelivery(options('delivery', performance.delivery)),
       tone: option('tone', performance.tone),
     },
     voice: { language: option('language', voice.language), description: text(voice.description) },

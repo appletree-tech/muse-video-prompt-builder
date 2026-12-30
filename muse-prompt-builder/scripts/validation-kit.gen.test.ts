@@ -122,7 +122,7 @@ function section(sc: Scenario): string {
     '<details><summary>지시문 펼치기</summary>',
     '',
     '```text',
-    buildExpandInstruction(r.prompt, sc.state.presetId),
+    buildExpandInstruction(r.prompt, sc.state),
     '```',
     '',
     '</details>',

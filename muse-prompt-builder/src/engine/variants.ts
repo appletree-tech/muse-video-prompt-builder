@@ -2,7 +2,7 @@
 // and a test sheet for generating each variant a few times and scoring it the same way.
 // The official guide: one generation says little, results vary from take to take.
 
-import { ACTING_TONES, DELIVERY, ENDINGS, REFERENCE_ROLES, optionsForPov } from '../data/options'
+import { ACTING_TONES, DELIVERY, ENDINGS, REFERENCE_ROLES, optionsForPov, resolveDelivery } from '../data/options'
 import type { FormState, Locale, Localized, MusicMode, Option } from '../data/types'
 import { buildPrompt, type BuildResult } from './buildPrompt'
 
@@ -51,14 +51,15 @@ function allChoices(base: FormState, axis: VariantAxis): AxisChoice[] {
     case 'tone':
       return single(ACTING_TONES, base.performance.tone, (d, id) => void (d.performance.tone = id))
     case 'delivery':
-      // Multi-select: each variant adds or removes one chip.
       return DELIVERY.map((o) => {
-        const on = base.performance.delivery.includes(o.id)
+        const current = base.performance.delivery
+        const on = current.includes(o.id)
+        const next = on ? current.filter((id) => id !== o.id) : resolveDelivery([...current, o.id])
+        const prefix = on ? '− ' : next.length > current.length ? '+ ' : ''
         return {
           key: o.id,
-          label: L(`${on ? '−' : '+'} ${o.label.ko}`, `${on ? '−' : '+'} ${o.label.en}`),
-          apply: (d: FormState) =>
-            void (d.performance.delivery = on ? d.performance.delivery.filter((id) => id !== o.id) : [...d.performance.delivery, o.id]),
+          label: L(prefix + o.label.ko, prefix + o.label.en),
+          apply: (d: FormState) => void (d.performance.delivery = next),
         }
       })
     case 'movement':

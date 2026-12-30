@@ -39,12 +39,12 @@
   - @Image1: 여성 인물 사진 1장 (정면, 상반신)
   - @Image2: 립오일 제품 사진 1장
 
-### 버전 1: 템플릿 그대로 (간결 모드, 222단어)
+### 버전 1: 템플릿 그대로 (간결 모드, 248단어)
 
 아래를 그대로 Muse에 붙여 넣으세요.
 
 ```text
-A 10-second vertical 9:16 video, one continuous shot with no cuts. Smartphone front-camera video, the phone propped on a stand out of view, fixed at eye level. Setting: a small lived-in studio apartment, a jacket thrown on the chair behind her. Photoreal, looks like an unedited phone video.
+A 10-second vertical 9:16 video, one continuous shot with no cuts. Smartphone front-camera video, the phone propped on a stand out of view, fixed in place, chest-up framing, eye-level angle. Setting: a small lived-in studio apartment, a jacket thrown on the chair behind her. Photoreal, looks like an unedited phone video.
 
 A real moment: she just got home from work and grabs her phone to tell her followers about a lip oil she has been using all week.
 
@@ -54,7 +54,7 @@ Keep Mina from @Image1 exactly as shown: face, hair, body, outfit and accessorie
 2–7s: She twists the cap open, dabs a little on her lower lip and presses her lips together. A small surprised smile. Mina says: "하나도 안 끈적이는데 하루 종일 가."
 7–10s: She reaches toward the phone to stop recording. Mina says: "링크는 프로필에. 안녕!"
 
-Each line is spoken once, clearly, in the order written, by the person named.
+Voice: speaking Korean, casual natural pace, every word fully voiced at a clear normal speaking volume, audible breaths and small hesitations between phrases. Each line is spoken once, clearly, in the order written, by the person named.
 
 Sound: quiet room tone. No music.
 
@@ -70,32 +70,24 @@ No captions or subtitles. No titles or added text.
 <details><summary>지시문 펼치기</summary>
 
 ```text
-You are a director writing a final prompt for Meta's Muse Video 2 video model. Below is a structured draft. Expand it into a richer prompt by adding concrete, scene-specific detail.
+You are editing a draft for Meta's Muse Video 2. Add detail only where the action or its outcome is unclear.
 
-Keep exactly as written:
-- Every sentence of the draft. You may add detail around them, but do not delete or shorten any of them.
-- The first line (length, aspect ratio, continuous shot, camera POV).
-- Every @Image tag and the name attached to it, and the References list.
-- Every quoted line of dialogue and on-screen text, with its speaker. Do not add, remove, reorder or translate any spoken line.
-- The timeline timestamps and the order of events. If the draft has no timestamps, you may add them, spread evenly over the clip length.
-- The Sound line's choices (music or no music, speech or no speech).
+- Keep every sentence of the draft. You may add detail around them, but do not delete or shorten any of them.
+- Preserve the first line, camera choices, shot continuity, timestamps, order, pauses and ending.
+- Keep every @Image, @Video and @Audio tag exactly as written, with its number, name, role and speaker binding. Keep the References list if present. If a soundtrack copy line is present, keep it unchanged on its own final line.
+- Preserve quoted words, spacing, speaker, language, delivery and text placement. Do not add, remove, reorder or translate any spoken line.
+- Keep the draft's audio choices. Do not introduce new sounds.
+- Keep music off. Preserve the specified dialogue, ambience and effects.
+- Keep the camera fixed.
+- Preserve the product, materials and label. Do not invent features, claims, accessories or results.
+- If needed, clarify one action and the state it leaves for the next beat.
+- For a talking head, let a small visible action carry the point and keep reactions conversational.
+- Describe only what is visible or audible. Leave clear beats alone. Avoid adding props, brands, people or production notes.
 
-Add, for each timeline beat:
-- Physical detail of the action: which hand, what the object is and how it moves, where the subject ends up. The pose at the end of one beat is the pose at the start of the next.
-- What the camera does in that beat (framing, movement, what passes near the lens), consistent with the POV in the first line.
-- The specific sounds heard in that beat.
-
-Also:
-- Name props and set details that make the place feel real and lived-in.
-- Under a short "Avoid" line at the end, list only the failures this particular scene is likely to have (for example, liquid coming from the wrong place, a held prop vanishing, a second copy of the main character). Prefer describing the wanted state; keep this list short.
-- Describe only what is seen and heard. No production notes or explanations.
-- Do not introduce new characters who speak, new brands, or real people.
-- This is a talking-to-camera clip: keep it under about 250 words. Add small natural behaviour, not choreography; over-directing makes the performance stiff.
-
-Reply with the final prompt only, in English, keeping the block structure, with no commentary.
+Return only the final prompt in the original languages and block order.
 
 Draft:
-A 10-second vertical 9:16 video, one continuous shot with no cuts. Smartphone front-camera video, the phone propped on a stand out of view, fixed at eye level. Setting: a small lived-in studio apartment, a jacket thrown on the chair behind her. Photoreal, looks like an unedited phone video.
+A 10-second vertical 9:16 video, one continuous shot with no cuts. Smartphone front-camera video, the phone propped on a stand out of view, fixed in place, chest-up framing, eye-level angle. Setting: a small lived-in studio apartment, a jacket thrown on the chair behind her. Photoreal, looks like an unedited phone video.
 
 A real moment: she just got home from work and grabs her phone to tell her followers about a lip oil she has been using all week.
 
@@ -105,7 +97,7 @@ Keep Mina from @Image1 exactly as shown: face, hair, body, outfit and accessorie
 2–7s: She twists the cap open, dabs a little on her lower lip and presses her lips together. A small surprised smile. Mina says: "하나도 안 끈적이는데 하루 종일 가."
 7–10s: She reaches toward the phone to stop recording. Mina says: "링크는 프로필에. 안녕!"
 
-Each line is spoken once, clearly, in the order written, by the person named.
+Voice: speaking Korean, casual natural pace, every word fully voiced at a clear normal speaking volume, audible breaths and small hesitations between phrases. Each line is spoken once, clearly, in the order written, by the person named.
 
 Sound: quiet room tone. No music.
 
@@ -165,29 +157,19 @@ References:
 <details><summary>지시문 펼치기</summary>
 
 ```text
-You are a director writing a final prompt for Meta's Muse Video 2 video model. Below is a structured draft. Expand it into a richer prompt by adding concrete, scene-specific detail.
+You are editing a draft for Meta's Muse Video 2. Add detail only where the action or its outcome is unclear.
 
-Keep exactly as written:
-- Every sentence of the draft. You may add detail around them, but do not delete or shorten any of them.
-- The first line (length, aspect ratio, continuous shot, camera POV).
-- Every @Image tag and the name attached to it, and the References list.
-- Every quoted line of dialogue and on-screen text, with its speaker. Do not add, remove, reorder or translate any spoken line.
-- The timeline timestamps and the order of events. If the draft has no timestamps, you may add them, spread evenly over the clip length.
-- The Sound line's choices (music or no music, speech or no speech).
+- Keep every sentence of the draft. You may add detail around them, but do not delete or shorten any of them.
+- Preserve the first line, camera choices, shot continuity, timestamps, order, pauses and ending.
+- Keep every @Image, @Video and @Audio tag exactly as written, with its number, name, role and speaker binding. Keep the References list if present. If a soundtrack copy line is present, keep it unchanged on its own final line.
+- Preserve quoted words, spacing, speaker, language, delivery and text placement. Do not add, remove, reorder or translate any spoken line.
+- Keep the draft's audio choices. Do not introduce new sounds.
+- Preserve the product, materials and label. Do not invent features, claims, accessories or results.
+- If needed, clarify one action and the state it leaves for the next beat.
+- For a product shot, make the visible change and its result easy to see. Leave room for any requested copy.
+- Describe only what is visible or audible. Leave clear beats alone. Avoid adding props, brands, people or production notes.
 
-Add, for each timeline beat:
-- Physical detail of the action: which hand, what the object is and how it moves, where the subject ends up. The pose at the end of one beat is the pose at the start of the next.
-- What the camera does in that beat (framing, movement, what passes near the lens), consistent with the POV in the first line.
-- The specific sounds heard in that beat.
-
-Also:
-- Name props and set details that make the place feel real and lived-in.
-- Under a short "Avoid" line at the end, list only the failures this particular scene is likely to have (for example, liquid coming from the wrong place, a held prop vanishing, a second copy of the main character). Prefer describing the wanted state; keep this list short.
-- Describe only what is seen and heard. No production notes or explanations.
-- Do not introduce new characters who speak, new brands, or real people.
-- This is a product ad: describe the product precisely and keep it identical in every beat; give each beat one clear product moment.
-
-Reply with the final prompt only, in English, keeping the block structure, with no commentary.
+Return only the final prompt in the original languages and block order.
 
 Draft:
 A 12-second vertical 9:16 video, one continuous shot with no cuts. Cinematic camerawork, framed like a feature film.
@@ -229,12 +211,12 @@ References:
 - **첨부할 이미지 (이 순서대로):**
   - @Image1: 인물 전신 사진 1장
 
-### 버전 1: 템플릿 그대로 (상세 모드, 277단어)
+### 버전 1: 템플릿 그대로 (상세 모드, 276단어)
 
 아래를 그대로 Muse에 붙여 넣으세요.
 
 ```text
-A 12-second vertical 9:16 video, one continuous shot with no cuts. Smartphone front-camera video, the phone propped on a stand out of view, fixed at eye level.
+A 12-second vertical 9:16 video, one continuous shot with no cuts. Smartphone front-camera video, the phone propped on a stand out of view, fixed in place.
 
 A short at-home dance clip for a trending challenge.
 
@@ -274,32 +256,23 @@ References:
 <details><summary>지시문 펼치기</summary>
 
 ```text
-You are a director writing a final prompt for Meta's Muse Video 2 video model. Below is a structured draft. Expand it into a richer prompt by adding concrete, scene-specific detail.
+You are editing a draft for Meta's Muse Video 2. Add detail only where the action or its outcome is unclear.
 
-Keep exactly as written:
-- Every sentence of the draft. You may add detail around them, but do not delete or shorten any of them.
-- The first line (length, aspect ratio, continuous shot, camera POV).
-- Every @Image tag and the name attached to it, and the References list.
-- Every quoted line of dialogue and on-screen text, with its speaker. Do not add, remove, reorder or translate any spoken line.
-- The timeline timestamps and the order of events. If the draft has no timestamps, you may add them, spread evenly over the clip length.
-- The Sound line's choices (music or no music, speech or no speech).
+- Keep every sentence of the draft. You may add detail around them, but do not delete or shorten any of them.
+- Preserve the first line, camera choices, shot continuity, timestamps, order, pauses and ending.
+- Keep every @Image, @Video and @Audio tag exactly as written, with its number, name, role and speaker binding. Keep the References list if present. If a soundtrack copy line is present, keep it unchanged on its own final line.
+- Preserve quoted words, spacing, speaker, language, delivery and text placement. Do not add, remove, reorder or translate any spoken line.
+- Keep the draft's audio choices. Do not introduce new sounds.
+- Keep the clip completely silent. Describe only visible action.
+- Keep the camera fixed.
+- If needed, clarify one action and the state it leaves for the next beat.
+- For a dance, clarify the key pose and how weight transfers to the next move.
+- Describe only what is visible or audible. Leave clear beats alone. Avoid adding props, brands, people or production notes.
 
-Add, for each timeline beat:
-- Physical detail of the action: which hand, what the object is and how it moves, where the subject ends up. The pose at the end of one beat is the pose at the start of the next.
-- What the camera does in that beat (framing, movement, what passes near the lens), consistent with the POV in the first line.
-- The specific sounds heard in that beat.
-
-Also:
-- Name props and set details that make the place feel real and lived-in.
-- Under a short "Avoid" line at the end, list only the failures this particular scene is likely to have (for example, liquid coming from the wrong place, a held prop vanishing, a second copy of the main character). Prefer describing the wanted state; keep this list short.
-- Describe only what is seen and heard. No production notes or explanations.
-- Do not introduce new characters who speak, new brands, or real people.
-- This is a dance/trend clip: describe each move precisely (arms, hands, feet, head), with natural weight shifts and hair and clothing follow-through.
-
-Reply with the final prompt only, in English, keeping the block structure, with no commentary.
+Return only the final prompt in the original languages and block order.
 
 Draft:
-A 12-second vertical 9:16 video, one continuous shot with no cuts. Smartphone front-camera video, the phone propped on a stand out of view, fixed at eye level.
+A 12-second vertical 9:16 video, one continuous shot with no cuts. Smartphone front-camera video, the phone propped on a stand out of view, fixed in place.
 
 A short at-home dance clip for a trending challenge.
 
@@ -386,29 +359,18 @@ References:
 <details><summary>지시문 펼치기</summary>
 
 ```text
-You are a director writing a final prompt for Meta's Muse Video 2 video model. Below is a structured draft. Expand it into a richer prompt by adding concrete, scene-specific detail.
+You are editing a draft for Meta's Muse Video 2. Add detail only where the action or its outcome is unclear.
 
-Keep exactly as written:
-- Every sentence of the draft. You may add detail around them, but do not delete or shorten any of them.
-- The first line (length, aspect ratio, continuous shot, camera POV).
-- Every @Image tag and the name attached to it, and the References list.
-- Every quoted line of dialogue and on-screen text, with its speaker. Do not add, remove, reorder or translate any spoken line.
-- The timeline timestamps and the order of events. If the draft has no timestamps, you may add them, spread evenly over the clip length.
-- The Sound line's choices (music or no music, speech or no speech).
+- Keep every sentence of the draft. You may add detail around them, but do not delete or shorten any of them.
+- Preserve the first line, camera choices, shot continuity, timestamps, order, pauses and ending.
+- Keep every @Image, @Video and @Audio tag exactly as written, with its number, name, role and speaker binding. Keep the References list if present. If a soundtrack copy line is present, keep it unchanged on its own final line.
+- Preserve quoted words, spacing, speaker, language, delivery and text placement. Do not add, remove, reorder or translate any spoken line.
+- Keep the draft's audio choices. Do not introduce new sounds.
+- If needed, clarify one action and the state it leaves for the next beat.
+- For anime, keep the character consistent. Contrast motion with stillness and make the last image readable.
+- Describe only what is visible or audible. Leave clear beats alone. Avoid adding props, brands, people or production notes.
 
-Add, for each timeline beat:
-- Physical detail of the action: which hand, what the object is and how it moves, where the subject ends up. The pose at the end of one beat is the pose at the start of the next.
-- What the camera does in that beat (framing, movement, what passes near the lens), consistent with the POV in the first line.
-- The specific sounds heard in that beat.
-
-Also:
-- Name props and set details that make the place feel real and lived-in.
-- Under a short "Avoid" line at the end, list only the failures this particular scene is likely to have (for example, liquid coming from the wrong place, a held prop vanishing, a second copy of the main character). Prefer describing the wanted state; keep this list short.
-- Describe only what is seen and heard. No production notes or explanations.
-- Do not introduce new characters who speak, new brands, or real people.
-- This is an anime music video: give every beat dynamic camerawork synced to the music, strong key poses and clear contrast between fast and calm moments.
-
-Reply with the final prompt only, in English, keeping the block structure, with no commentary.
+Return only the final prompt in the original languages and block order.
 
 Draft:
 A 15-second vertical 9:16 video. Cinematic camerawork, framed like a feature film.
@@ -453,7 +415,7 @@ References:
 - **첨부할 이미지 (이 순서대로):**
   - 없음 (텍스트만)
 
-### 버전 1: 템플릿 그대로 (상세 모드, 215단어)
+### 버전 1: 템플릿 그대로 (상세 모드, 213단어)
 
 아래를 그대로 Muse에 붙여 넣으세요.
 
@@ -473,7 +435,7 @@ Look: photoreal live action, natural color rendering, fine film grain.
 4–11s: He puts the can down slowly. The clerk says: "…너 언제 왔어?"
 11–15s: He pushes the coffee across the counter without scanning the rest. The clerk says: "이건 그냥 가져가."
 
-Award-level screen acting: small and unforced, the thought arriving in the eyes before each line, nothing theatrical.
+Award-level screen acting: small and unforced, a shift of gaze reveals the thought, nothing theatrical.
 Voice: speaking Korean, slow, with real pauses, audible breaths and small hesitations between phrases.
 Each line is spoken once, clearly, in the order written, by the person named.
 
@@ -491,29 +453,19 @@ No captions or subtitles. No titles or added text.
 <details><summary>지시문 펼치기</summary>
 
 ```text
-You are a director writing a final prompt for Meta's Muse Video 2 video model. Below is a structured draft. Expand it into a richer prompt by adding concrete, scene-specific detail.
+You are editing a draft for Meta's Muse Video 2. Add detail only where the action or its outcome is unclear.
 
-Keep exactly as written:
-- Every sentence of the draft. You may add detail around them, but do not delete or shorten any of them.
-- The first line (length, aspect ratio, continuous shot, camera POV).
-- Every @Image tag and the name attached to it, and the References list.
-- Every quoted line of dialogue and on-screen text, with its speaker. Do not add, remove, reorder or translate any spoken line.
-- The timeline timestamps and the order of events. If the draft has no timestamps, you may add them, spread evenly over the clip length.
-- The Sound line's choices (music or no music, speech or no speech).
+- Keep every sentence of the draft. You may add detail around them, but do not delete or shorten any of them.
+- Preserve the first line, camera choices, shot continuity, timestamps, order, pauses and ending.
+- Keep every @Image, @Video and @Audio tag exactly as written, with its number, name, role and speaker binding. Keep the References list if present. If a soundtrack copy line is present, keep it unchanged on its own final line.
+- Preserve quoted words, spacing, speaker, language, delivery and text placement. Do not add, remove, reorder or translate any spoken line.
+- Keep the draft's audio choices. Do not introduce new sounds.
+- Keep music off. Preserve the specified dialogue, ambience and effects.
+- If needed, clarify one action and the state it leaves for the next beat.
+- For acting, let a glance or a pause reveal the emotional change. Leave room for silence.
+- Describe only what is visible or audible. Leave clear beats alone. Avoid adding props, brands, people or production notes.
 
-Add, for each timeline beat:
-- Physical detail of the action: which hand, what the object is and how it moves, where the subject ends up. The pose at the end of one beat is the pose at the start of the next.
-- What the camera does in that beat (framing, movement, what passes near the lens), consistent with the POV in the first line.
-- The specific sounds heard in that beat.
-
-Also:
-- Name props and set details that make the place feel real and lived-in.
-- Under a short "Avoid" line at the end, list only the failures this particular scene is likely to have (for example, liquid coming from the wrong place, a held prop vanishing, a second copy of the main character). Prefer describing the wanted state; keep this list short.
-- Describe only what is seen and heard. No production notes or explanations.
-- Do not introduce new characters who speak, new brands, or real people.
-- This is an acting scene: add the subject’s small physical behaviour between lines (breath, eyes, hands), not extra dialogue.
-
-Reply with the final prompt only, in English, keeping the block structure, with no commentary.
+Return only the final prompt in the original languages and block order.
 
 Draft:
 A 15-second vertical 9:16 video, one continuous shot with no cuts. Cinematic camerawork, framed like a feature film.
@@ -531,7 +483,7 @@ Look: photoreal live action, natural color rendering, fine film grain.
 4–11s: He puts the can down slowly. The clerk says: "…너 언제 왔어?"
 11–15s: He pushes the coffee across the counter without scanning the rest. The clerk says: "이건 그냥 가져가."
 
-Award-level screen acting: small and unforced, the thought arriving in the eyes before each line, nothing theatrical.
+Award-level screen acting: small and unforced, a shift of gaze reveals the thought, nothing theatrical.
 Voice: speaking Korean, slow, with real pauses, audible breaths and small hesitations between phrases.
 Each line is spoken once, clearly, in the order written, by the person named.
 
