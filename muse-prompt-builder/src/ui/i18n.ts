@@ -81,6 +81,8 @@ export const UI = {
   ),
   hideSheet: L('설정화의 회색 배경, 여러 각도, 그리드가 화면에 나오지 않게', 'Keep sheet backgrounds, multiple views and grids off screen'),
   remove: L('삭제', 'Remove'),
+  moveUp: L('위로', 'Up'),
+  moveDown: L('아래로', 'Down'),
   // scene
   location: L('장소', 'Location'),
   locationPlaceholder: L('예: 생활감 있는 작은 원룸', 'e.g. a small lived-in studio apartment'),
@@ -164,6 +166,10 @@ export const ITEM_LABELS = {
   removeReference: (tag: string) => L(`${tag} 삭제`, `Remove ${tag}`),
   removeBeat: (n: number) => L(`${n}번 구간 삭제`, `Remove beat ${n}`),
   removeText: (n: number) => L(`문구 ${n} 삭제`, `Remove text ${n}`),
+  moveReferenceUp: (tag: string) => L(`${tag} 위로 이동`, `Move ${tag} up`),
+  moveReferenceDown: (tag: string) => L(`${tag} 아래로 이동`, `Move ${tag} down`),
+  moveBeatUp: (n: number) => L(`${n}번 구간 내용 위로 이동`, `Move beat ${n} content up`),
+  moveBeatDown: (n: number) => L(`${n}번 구간 내용 아래로 이동`, `Move beat ${n} content down`),
 }
 
 export const GROUP_LABELS: Record<FormGroupId, Localized> = {

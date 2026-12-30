@@ -29,12 +29,13 @@ import {
   RATIOS,
   type FormGroupId,
   type FormState,
+  type Localized,
   type MusicMode,
   type PovId,
   type Ratio,
   type ReferenceRole,
 } from '../data/types'
-import { appendBeat, resplitBeats } from '../engine/timeline'
+import { appendBeat, moveItem, resplitBeats, swapBeatContent } from '../engine/timeline'
 import { ChipMulti, Field, NumberInput, OptionSelect, Section, TextInput, Toggle } from './fields'
 import { GROUP_LABELS, ITEM_LABELS, UI, useT } from './i18n'
 
@@ -62,6 +63,35 @@ function useFocusAfterRender(root: RefObject<HTMLElement | null>) {
 function afterRemove(list: { id: string }[], i: number, addButton: string): string {
   const neighbour = list[i + 1] ?? list[i - 1]
   return neighbour ? firstControl(neighbour.id) : `[data-add="${addButton}"]`
+}
+
+/** Focus target after a move to `to`: the same button, or the other one at either end of the list. */
+function afterMove(id: string, to: number, count: number, direction: 'up' | 'down'): string {
+  const atEnd = direction === 'up' ? to === 0 : to === count - 1
+  const button = atEnd ? (direction === 'up' ? 'down' : 'up') : direction
+  return `[data-item="${id}"] [data-move="${button}"]`
+}
+
+function MoveButtons(props: { index: number; count: number; up: Localized; down: Localized; onMove: (to: number, direction: 'up' | 'down') => void }) {
+  const t = useT()
+  const { index, count } = props
+  return (
+    <>
+      <button type="button" className="link" data-move="up" aria-label={t(props.up)} disabled={index === 0} onClick={() => props.onMove(index - 1, 'up')}>
+        {t(UI.moveUp)}
+      </button>
+      <button
+        type="button"
+        className="link"
+        data-move="down"
+        aria-label={t(props.down)}
+        disabled={index === count - 1}
+        onClick={() => props.onMove(index + 1, 'down')}
+      >
+        {t(UI.moveDown)}
+      </button>
+    </>
+  )
 }
 
 /** Drop camera choices that don't fit a newly chosen POV. */
@@ -138,17 +168,30 @@ export function Form(props: { state: FormState; update: Update; openGroups: Form
               <li key={r.id} className="card" data-item={r.id}>
                 <div className="card-head">
                   <strong>@Image{i + 1}</strong>
-                  <button
-                    type="button"
-                    className="link"
-                    aria-label={t(ITEM_LABELS.removeReference(`@Image${i + 1}`))}
-                    onClick={() => {
-                      focusAfterRender(afterRemove(s.references, i, 'references'))
-                      update((d) => void d.references.splice(i, 1))
-                    }}
-                  >
-                    {t(UI.remove)}
-                  </button>
+                  <div className="card-actions">
+                    <MoveButtons
+                      index={i}
+                      count={s.references.length}
+                      up={ITEM_LABELS.moveReferenceUp(`@Image${i + 1}`)}
+                      down={ITEM_LABELS.moveReferenceDown(`@Image${i + 1}`)}
+                      onMove={(to, direction) => {
+                        // The tag follows the list order, so moving changes which image is @ImageN.
+                        focusAfterRender(afterMove(r.id, to, s.references.length, direction))
+                        update((d) => void (d.references = moveItem(d.references, i, to)))
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="link"
+                      aria-label={t(ITEM_LABELS.removeReference(`@Image${i + 1}`))}
+                      onClick={() => {
+                        focusAfterRender(afterRemove(s.references, i, 'references'))
+                        update((d) => void d.references.splice(i, 1))
+                      }}
+                    >
+                      {t(UI.remove)}
+                    </button>
+                  </div>
                 </div>
                 <div className="row">
                   <Field label={UI.role}>
@@ -417,17 +460,30 @@ function TimelineEditor(props: { state: FormState; update: Update; focusAfterRen
                 </Field>
                 <span className="unit">s</span>
               </div>
-              <button
-                type="button"
-                className="link"
-                aria-label={t(ITEM_LABELS.removeBeat(i + 1))}
-                onClick={() => {
-                  focusAfterRender(afterRemove(s.timeline, i, 'timeline'))
-                  update((d) => void d.timeline.splice(i, 1))
-                }}
-              >
-                {t(UI.remove)}
-              </button>
+              <div className="card-actions">
+                <MoveButtons
+                  index={i}
+                  count={s.timeline.length}
+                  up={ITEM_LABELS.moveBeatUp(i + 1)}
+                  down={ITEM_LABELS.moveBeatDown(i + 1)}
+                  onMove={(to, direction) => {
+                    // Times stay put; the content moves to the neighbouring beat.
+                    focusAfterRender(afterMove(s.timeline[to].id, to, s.timeline.length, direction))
+                    update((d) => void (d.timeline = swapBeatContent(d.timeline, i, to)))
+                  }}
+                />
+                <button
+                  type="button"
+                  className="link"
+                  aria-label={t(ITEM_LABELS.removeBeat(i + 1))}
+                  onClick={() => {
+                    focusAfterRender(afterRemove(s.timeline, i, 'timeline'))
+                    update((d) => void d.timeline.splice(i, 1))
+                  }}
+                >
+                  {t(UI.remove)}
+                </button>
+              </div>
             </div>
             {b.hint && <p className="hint">{t(b.hint)}</p>}
             <TextInput label={UI.action} placeholder={UI.actionPlaceholder} multiline value={b.action} onChange={(v) => update((d) => void (d.timeline[i].action = v))} />

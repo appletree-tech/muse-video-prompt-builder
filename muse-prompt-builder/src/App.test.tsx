@@ -264,3 +264,71 @@ describe('mobile flow and focus', () => {
     vi.unstubAllGlobals()
   })
 })
+
+describe('edit safety', () => {
+  const leaving = () => {
+    const event = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(event)
+    return event.defaultPrevented
+  }
+
+  it('asks before leaving only while there is unsaved input', async () => {
+    const user = setup()
+    expect(leaving()).toBe(false)
+    await user.click(screen.getByRole('button', { name: /^Cinematic acting/ }))
+    expect(leaving()).toBe(false) // untouched preset
+    await user.type((await openGroup(user, 'Situation')).getByLabelText('What moment is this?'), 'A clerk recognises his brother')
+    expect(leaving()).toBe(true)
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    await user.click(screen.getByRole('button', { name: 'Change preset' }))
+    expect(leaving()).toBe(false)
+  })
+
+  it('reorders references, which renumbers their tags', async () => {
+    const user = setup()
+    await user.click(screen.getByRole('button', { name: /Start from a blank form/ }))
+    const refs = await openGroup(user, 'Reference images')
+    for (const name of ['Mina', 'the lip oil']) {
+      await user.click(refs.getByRole('button', { name: /Add reference/ }))
+      await user.type(refs.getAllByLabelText('Name').at(-1)!, name)
+    }
+    await user.selectOptions(refs.getAllByLabelText('Role')[1], 'product')
+    expect((refs.getByRole('button', { name: 'Move @Image1 up' }) as HTMLButtonElement).disabled).toBe(true)
+    await user.click(refs.getByRole('button', { name: 'Move @Image1 down' }))
+    expect(refs.getAllByLabelText('Name').map((i) => (i as HTMLInputElement).value)).toEqual(['the lip oil', 'Mina'])
+    expect(promptText()).toContain('Keep the lip oil from @Image1 exactly as shown')
+    expect(promptText()).toContain('Keep Mina from @Image2 exactly as shown')
+    // Focus follows the moved card; at the bottom only "up" is left.
+    expect(document.activeElement).toBe(refs.getByRole('button', { name: 'Move @Image2 up' }))
+  })
+
+  it('moves beat content between time slots and keeps the times', async () => {
+    const user = setup()
+    await user.click(screen.getByRole('button', { name: /^UGC talking head/ }))
+    const timeline = await openGroup(user, 'Timeline')
+    await user.type(timeline.getAllByLabelText('Action')[0], 'She waves')
+    await user.click(timeline.getByRole('button', { name: 'Move beat 1 content down' }))
+    const actions = timeline.getAllByLabelText('Action').map((a) => (a as HTMLTextAreaElement).value)
+    expect(actions).toEqual(['', 'She waves', ''])
+    expect(promptText()).toContain('2–7s: She waves.')
+    expect(timeline.getAllByLabelText('Start').map((i) => (i as HTMLInputElement).value)).toEqual(['0', '2', '7'])
+    expect(document.activeElement).toBe(timeline.getByRole('button', { name: 'Move beat 2 content down' }))
+  })
+
+  it('drops preset hints when re-splitting changes the number of beats', async () => {
+    const user = setup()
+    await user.click(screen.getByRole('button', { name: /^UGC talking head/ }))
+    const timeline = await openGroup(user, 'Timeline')
+    expect(document.querySelectorAll('.hint')).toHaveLength(3)
+    const length = (await openGroup(user, 'Basics')).getByLabelText('Length (s)')
+    await user.clear(length)
+    await user.type(length, '9{Enter}')
+    await user.click(timeline.getByRole('button', { name: 'Re-split to length' }))
+    expect(document.querySelectorAll('.hint')).toHaveLength(3) // still 3 beats
+    await user.clear(length)
+    await user.type(length, '30{Enter}')
+    await user.click(timeline.getByRole('button', { name: 'Re-split to length' }))
+    expect(timeline.getAllByLabelText('Start')).toHaveLength(6)
+    expect(document.querySelectorAll('.hint')).toHaveLength(0)
+  })
+})
