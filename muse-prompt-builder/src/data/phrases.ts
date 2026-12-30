@@ -1,7 +1,7 @@
 // Fixed English sentences the template engine inserts. Kept here so wording is
 // reviewed in one place. Sources: research/analysis.md and the official guide.
 
-import type { ReferenceRole } from './types'
+import type { PresetId, ReferenceRole } from './types'
 
 /**
  * Per-role sentence that tells the model what a reference is for. `{ref}` = "Name from @ImageN";
@@ -77,52 +77,29 @@ export const ON_SCREEN_TEXT_BLANK_EXCEPT = 'Every other surface carries no writi
 /** Replaces the "no added text" exclusion when the user asked for on-screen text. */
 export const NO_EXTRA_TEXT_WITH_OST = 'No titles or overlay text beyond the lettering described above.'
 
-/**
- * "Flesh out" instruction: the user's chatbot adds scene-specific detail to the
- * skeleton prompt (see research/analysis.md: long high-engagement prompts are dense
- * with physical action, per-beat camera and sound, and scene-specific failure guards).
- * `{focus}` = use-case line from EXPAND_FOCUS, `{prompt}` = the built prompt.
- */
-export const EXPAND_INSTRUCTION = `You are a director writing a final prompt for Meta's Muse Video 2 video model. Below is a structured draft. Expand it into a richer prompt by adding concrete, scene-specific detail.
+const PRESERVE_MEDIA = 'Keep every @Image, @Video and @Audio tag exactly as written, with its number, name, role and speaker binding. Keep the References list if present. If a soundtrack copy line is present, keep it unchanged on its own final line.'
 
-Keep exactly as written:
-- Every sentence of the draft. You may add detail around them, but do not delete or shorten any of them.
-- The first line (length, aspect ratio, continuous shot, camera POV).
-- Every @Image tag and the name attached to it, and the References list.
-- Every quoted line of dialogue and on-screen text, with its speaker. Do not add, remove, reorder or translate any spoken line.
-- The timeline timestamps and the order of events. If the draft has no timestamps, you may add them, spread evenly over the clip length.
-- The Sound line's choices (music or no music, speech or no speech).
+export const EXPAND_INSTRUCTION = `You are editing a draft for Meta's Muse Video 2. Add detail only where the action or its outcome is unclear.
 
-Add, for each timeline beat:
-- Physical detail of the action: which hand, what the object is and how it moves, where the subject ends up. The pose at the end of one beat is the pose at the start of the next.
-- What the camera does in that beat (framing, movement, what passes near the lens), consistent with the POV in the first line.
-- The specific sounds heard in that beat.
+- Keep every sentence of the draft. You may add detail around them, but do not delete or shorten any of them.
+- Preserve the first line, camera choices, shot continuity, timestamps, order, pauses and ending.
+- ${PRESERVE_MEDIA}
+- Preserve quoted words, spacing, speaker, language, delivery and text placement. Do not add, remove, reorder or translate any spoken line.
+- Keep the draft's audio choices. Do not introduce new sounds.
+{guidance}
+- Describe only what is visible or audible. Leave clear beats alone. Avoid adding props, brands, people or production notes.
 
-Also:
-- Name props and set details that make the place feel real and lived-in.
-- Under a short "Avoid" line at the end, list only the failures this particular scene is likely to have (for example, liquid coming from the wrong place, a held prop vanishing, a second copy of the main character). Prefer describing the wanted state; keep this list short.
-- Describe only what is seen and heard. No production notes or explanations.
-- Do not introduce new characters who speak, new brands, or real people.
-- {focus}
-
-Reply with the final prompt only, in English, keeping the block structure, with no commentary.
+Return only the final prompt in the original languages and block order.
 
 Draft:
 {prompt}`
 
-/** Use-case guidance for the flesh-out instruction. Empty preset = generic line. */
-export const EXPAND_FOCUS: Record<string, string> = {
-  ugcTalkingHead:
-    'This is a talking-to-camera clip: keep it under about 250 words. Add small natural behaviour, not choreography; over-directing makes the performance stiff.',
-  productAd:
-    'This is a product ad: describe the product precisely and keep it identical in every beat; give each beat one clear product moment.',
-  danceTrend:
-    'This is a dance/trend clip: describe each move precisely (arms, hands, feet, head), with natural weight shifts and hair and clothing follow-through.',
-  animeMv:
-    'This is an anime music video: give every beat dynamic camerawork synced to the music, strong key poses and clear contrast between fast and calm moments.',
-  cinematicActing:
-    'This is an acting scene: add the subject\u2019s small physical behaviour between lines (breath, eyes, hands), not extra dialogue.',
-  default: 'Keep the detail proportional to the clip length: about 100 words per 10 seconds of a single shot is a good baseline.',
+export const EXPAND_FOCUS: Record<PresetId, string> = {
+  ugcTalkingHead: 'For a talking head, let a small visible action carry the point and keep reactions conversational.',
+  productAd: 'For a product shot, make the visible change and its result easy to see. Leave room for any requested copy.',
+  danceTrend: 'For a dance, clarify the key pose and how weight transfers to the next move.',
+  animeMv: 'For anime, keep the character consistent. Contrast motion with stillness and make the last image readable.',
+  cinematicActing: 'For acting, let a glance or a pause reveal the emotional change. Leave room for silence.',
 }
 
 /** Template for the "refine with your own chatbot" instruction. `{prompt}` is replaced. */
@@ -131,10 +108,11 @@ export const REFINE_INSTRUCTION = `You are helping polish a prompt for Meta's Mu
 Rules:
 - Keep the user's own wording. Do not rewrite their sentences; only smooth the joins between blocks and fix grammar.
 - Do not add new constraints, exclusions or details that are not already in the prompt.
-- Keep every @Image tag and every quoted line of dialogue or on-screen text exactly as written.
+- ${PRESERVE_MEDIA}
+- Keep quoted dialogue and on-screen text verbatim, including spacing. Preserve audio choices and pauses.
 - Keep the block order and the timeline timestamps.
 - Describe only what is seen and heard; do not add production notes.
-- Reply with the final prompt only, in English, with no commentary.
+- Return only the final prompt in the original languages.
 
 Prompt:
 {prompt}`

@@ -21,6 +21,7 @@ import {
   VISUAL_STYLES,
   WEATHER,
   optionsForPov,
+  resolveDelivery,
 } from '../data/options'
 import { newId } from '../data/defaults'
 import {
@@ -323,7 +324,7 @@ export function Form(props: { state: FormState; update: Update; openGroups: Form
         <>
           <OptionSelect label={UI.tone} options={ACTING_TONES} value={s.performance.tone} onChange={(v) => update((d) => void (d.performance.tone = v))} />
           <TextInput label={UI.emotion} placeholder={UI.emotionPlaceholder} value={s.performance.emotion} onChange={(v) => update((d) => void (d.performance.emotion = v))} />
-          <ChipMulti label={UI.delivery} options={DELIVERY} value={s.performance.delivery} onChange={(v) => update((d) => void (d.performance.delivery = v))} />
+          <ChipMulti label={UI.delivery} options={DELIVERY} value={s.performance.delivery} onChange={(v) => update((d) => void (d.performance.delivery = resolveDelivery(v)))} />
         </>,
       )}
 

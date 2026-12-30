@@ -51,10 +51,13 @@ describe('buildVariants', () => {
     }
   })
 
-  it('labels delivery variants as adding or removing one chip', () => {
+  it('replaces pace and volume independently and toggles breaths', () => {
     const labels = axisChoices(base, 'delivery').map((c) => c.label.en)
     expect(labels).toContain('− Fillers and breaths') // on in the UGC preset
-    expect(labels).toContain('+ Low and quiet')
+    const [, slow, quiet] = buildVariants(base, 'delivery', ['slow', 'quiet'])
+    expect(slow.state.performance.delivery).toEqual(['normalVolume', 'fillers', 'slow'])
+    expect(quiet.state.performance.delivery).toEqual(['casualPace', 'fillers', 'quiet'])
+    expect(quiet.label.en).toBe('Low and quiet')
   })
 
   it('ignores unknown keys and keeps at most four variants', () => {

@@ -17,7 +17,7 @@ export const POVS: (Option & { id: PovId })[] = [
   {
     id: 'proppedPhone',
     label: L('거치한 폰 (전면 카메라)', 'Propped phone (front camera)'),
-    prompt: 'smartphone front-camera video, the phone propped on a stand out of view, fixed at eye level',
+    prompt: 'smartphone front-camera video, the phone propped on a stand out of view, fixed in place',
   },
   {
     id: 'friendFilming',
@@ -183,9 +183,18 @@ export const DELIVERY: Option[] = [
   { id: 'fillers', label: L('군말·숨소리 포함', 'Fillers and breaths'), prompt: 'audible breaths and small hesitations between phrases' },
 ]
 
+const DELIVERY_GROUPS = [['casualPace', 'rushed', 'slow'], ['normalVolume', 'quiet']]
+
+export function resolveDelivery(ids: string[]): string[] {
+  return ids.filter((id, index) => {
+    const group = DELIVERY_GROUPS.find((members) => members.includes(id))
+    return !group || !ids.slice(index + 1).some((later) => group.includes(later))
+  })
+}
+
 export const ACTING_TONES: Option[] = [
   { id: 'natural', label: L('자연스럽게', 'Natural'), prompt: 'Natural and unforced; nothing feels rehearsed or posed.' },
-  { id: 'understated', label: L('절제된 명연기', 'Understated, award-level'), prompt: 'Award-level screen acting: small and unforced, the thought arriving in the eyes before each line, nothing theatrical.' },
+  { id: 'understated', label: L('절제된 명연기', 'Understated, award-level'), prompt: 'Award-level screen acting: small and unforced, a shift of gaze reveals the thought, nothing theatrical.' },
   { id: 'energetic', label: L('밝고 에너지 있게', 'Bright and energetic'), prompt: 'Bright, energetic and expressive, still believable.' },
   { id: 'deadpan', label: L('무심한 코미디', 'Deadpan'), prompt: 'Dry, deadpan delivery; the humor is thrown away, never played for a laugh.' },
 ]

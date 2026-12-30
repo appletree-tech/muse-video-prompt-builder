@@ -4,6 +4,7 @@ export type WarningLevel = 'error' | 'warn' | 'info'
 
 export type WarningCode =
   | 'promptTooLong'
+  | 'missingReference'
   | 'tooManyReferences'
   | 'dialogueTooLong'
   | 'beatOutOfRange'
@@ -40,6 +41,7 @@ export type WarningCode =
   | 'voiceClipTip'
   | 'voiceAdjectives'
   | 'voiceUnbound'
+  | 'soundtrackVoice'
   | 'soundtrackVsMusic'
   | 'soundtrackDropsSfx'
   | 'soundtrackVsSilent'
@@ -97,6 +99,15 @@ export const WARNING_DEFS: Record<WarningCode, WarningDef> = {
     source: SRC.api,
     message: (p) => L(`프롬프트가 ${p.length}자예요. Muse Video 2는 32,000자까지 받아요.`, `The prompt is ${p.length} characters. Muse Video 2 accepts up to 32,000.`),
   },
+  missingReference: {
+    level: 'warn',
+    source: SRC.api,
+    message: (p) =>
+      L(
+        `${p.tag}에 해당하는 참조가 없어요. 참조 목록과 본문의 번호를 맞춰 주세요.`,
+        `No attachment matches ${p.tag}. Check the reference list and update the tag in your text.`,
+      ),
+  },
   tooManyReferences: {
     level: 'error',
     source: SRC.api,
@@ -131,8 +142,8 @@ export const WARNING_DEFS: Record<WarningCode, WarningDef> = {
     source: SRC.studyBeats,
     message: (p) =>
       L(
-        `타임라인이 ${p.end}초에서 끝나요. 남은 ${p.rest}초는 모델이 알아서 채워요. "길이에 맞춰 다시 나누기"로 맞출 수 있어요.`,
-        `The timeline ends at ${p.end}s; the model improvises the last ${p.rest}s. Use "Re-split to length" to fit it.`,
+        `타임라인이 ${p.end}초에서 끝나요. 남은 ${p.rest}초는 모델이 알아서 채워요. 필요한 동작이 있다면 마지막 구간에 적어 주세요.`,
+        `The timeline ends at ${p.end}s; the model improvises the last ${p.rest}s. Add any final action to the last beat.`,
       ),
   },
   povMismatch: {
@@ -338,8 +349,8 @@ export const WARNING_DEFS: Record<WarningCode, WarningDef> = {
     source: SRC.guideCameraMove,
     message: () =>
       L(
-        '카메라 무브 참조 영상 속 사람이 출연진을 대신할 수 있어요. 결과에서 사람이 참조 이미지대로 나오는지 확인하세요.',
-        'People in the camera-move video can replace your cast. Check that the people match the image references.',
+        '구도와 움직임은 참조 영상을 따르므로 폼의 촬영 시점과 카메라 설정은 뺐어요. 영상 속 사람이 출연진을 대신하지 않았는지 확인하세요.',
+        'The reference video supplies framing and movement, so the form’s POV and camera settings were omitted. Check that the video cast did not replace yours.',
       ),
   },
   motionPromptLong: {
@@ -381,6 +392,15 @@ export const WARNING_DEFS: Record<WarningCode, WarningDef> = {
       L(
         `${p.tag} 목소리("${p.name}")와 이름이 같은 화자의 대사가 없어요. 목소리 참조의 이름을 대사 화자 이름과 똑같이 쓰세요. 대사가 없으면 참조 속 말을 따라 할 수 있어요.`,
         `No spoken line has the speaker "${p.name}" of the ${p.tag} voice. Name the voice reference exactly like the speaker; without a scripted line the model may repeat the sample's words.`,
+      ),
+  },
+  soundtrackVoice: {
+    level: 'warn',
+    source: SRC.guideAudioCopy,
+    message: () =>
+      L(
+        '사운드트랙을 그대로 써요. 대사는 원음과 맞출 타이밍으로만 남기고 말투와 목소리 지시는 뺐어요. 별도 목소리를 쓰려면 폼에서 사운드트랙을 제거하세요.',
+        'The soundtrack plays unchanged. Lines are timing cues only. Voice and delivery instructions were omitted. To use a separate voice, remove the soundtrack from the form.',
       ),
   },
   soundtrackVsMusic: {

@@ -5,7 +5,7 @@
 ## UGC 토킹헤드 (상세 모드)
 
 ```text
-A 10-second vertical 9:16 video, one continuous shot with no cuts. Smartphone front-camera video, the phone propped on a stand out of view, fixed at eye level.
+A 10-second vertical 9:16 video, one continuous shot with no cuts. Smartphone front-camera video, the phone propped on a stand out of view, fixed in place.
 
 A real moment: she just got home and grabs her phone to tell her followers about a new lip oil.
 
@@ -42,7 +42,7 @@ References:
 ## UGC 토킹헤드 (간결 모드)
 
 ```text
-A 10-second vertical 9:16 video, one continuous shot with no cuts. Smartphone front-camera video, the phone propped on a stand out of view, fixed at eye level. Setting: a small lived-in studio apartment. Photoreal, looks like an unedited phone video.
+A 10-second vertical 9:16 video, one continuous shot with no cuts. Smartphone front-camera video, the phone propped on a stand out of view, fixed in place, chest-up framing, eye-level angle. Setting: a small lived-in studio apartment. Photoreal, looks like an unedited phone video.
 
 A real moment: she just got home and grabs her phone to tell her followers about a new lip oil.
 
@@ -52,7 +52,7 @@ Keep Mina from @Image1 exactly as shown: face, hair, body, outfit and accessorie
 2–7s: She dabs it on her lower lip and presses her lips together. Small surprised smile. Mina says: "하나도 안 끈적여."
 7–10s: She reaches toward the phone. Mina says: "링크는 나중에, 안녕!"
 
-Each line is spoken once, clearly, in the order written, by the person named.
+Voice: speaking Korean, casual natural pace, every word fully voiced at a clear normal speaking volume, audible breaths and small hesitations between phrases. Each line is spoken once, clearly, in the order written, by the person named.
 
 Sound: quiet room tone. No music.
 

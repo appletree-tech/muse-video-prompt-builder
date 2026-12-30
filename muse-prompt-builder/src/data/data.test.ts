@@ -45,7 +45,7 @@ function referencedOptions(s: FormState): [CatalogKey, string][] {
 }
 
 describe('presets', () => {
-  it('recommends flesh-out only where validation showed a clear gain', () => {
+  it('offers the action-detail hint for the three movement-focused presets', () => {
     expect(PRESETS.filter((p) => p.recommendExpand).map((p) => p.id)).toEqual(['productAd', 'danceTrend', 'animeMv'])
   })
 

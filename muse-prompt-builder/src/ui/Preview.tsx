@@ -152,7 +152,7 @@ export function Preview(props: { state: FormState; update: Update; result: Build
             label={UI.copyExpand}
             copied={UI.copiedExpand}
             badge={recommendExpand ? UI.recommended : undefined}
-            text={() => buildExpandInstruction(result.prompt, state.presetId)}
+            text={() => buildExpandInstruction(result.prompt, state)}
             prompt={result.prompt}
             onCopy={setStatus}
             disabled={hasError}
