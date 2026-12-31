@@ -1,44 +1,35 @@
+/* Design tokens. Direction: WorkOS AuthKit-like (white, soft pastel hero, one indigo accent). */
 :root {
-  --bg: #f7f7f9;
-  --panel: #ffffff;
-  --text: #1d1b22;
-  --muted: #6b6878;
-  --border: #e2e0e8;
-  --accent: #5b3df5;
-  --accent-soft: #eeeaff;
-  --warn: #b45309;
-  --warn-soft: #fff7e6;
-  --error: #b91c1c;
-  --error-soft: #fdecec;
-  --code-bg: #15131c;
-  --code-text: #f1eff8;
-  --radius: 10px;
-  --sans: system-ui, -apple-system, 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', Roboto, sans-serif;
-  --mono: ui-monospace, 'SF Mono', Consolas, monospace;
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-muted: #f7f8fa;
+  --text: #1b2228;
+  --text-body: #3d4a52;
+  --muted: #6b7780;
+  --border: #e6e8ec;
+  --border-strong: #d5d9df;
+  --accent: #6363f1;
+  --accent-hover: #5252e0;
+  --accent-soft: #efeffe;
+  --accent-glow: 0 8px 24px -6px rgba(99, 99, 241, 0.55);
+  --warn: #9a5b00;
+  --warn-soft: #fff6e6;
+  --error: #b42318;
+  --error-soft: #fef0ee;
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 18px;
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04), 0 12px 32px -12px rgba(16, 24, 40, 0.12);
+  --shadow-float: 0 2px 4px rgba(16, 24, 40, 0.04), 0 28px 60px -20px rgba(16, 24, 40, 0.22);
+  --sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  --mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
 
-  font: 15px/1.5 var(--sans);
-  color: var(--text);
+  font: 15px/1.55 var(--sans);
+  color: var(--text-body);
   background: var(--bg);
   color-scheme: light;
   -webkit-font-smoothing: antialiased;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #111016;
-    --panel: #1a1922;
-    --text: #ecebf2;
-    --muted: #9c99ab;
-    --border: #2d2b38;
-    --accent: #8b74ff;
-    --accent-soft: #2a2447;
-    --warn: #f0b35a;
-    --warn-soft: #33270f;
-    --error: #f08080;
-    --error-soft: #3a1717;
-    --code-bg: #0b0a10;
-    color-scheme: dark;
-  }
+  text-rendering: optimizeLegibility;
 }
 
 * {
@@ -54,7 +45,10 @@ h1,
 h2,
 h3 {
   margin: 0;
-  line-height: 1.25;
+  color: var(--text);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
 }
 
 button,
@@ -67,18 +61,21 @@ textarea {
 
 button {
   cursor: pointer;
-  border: 1px solid var(--border);
-  background: var(--panel);
-  border-radius: 8px;
-  padding: 6px 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  padding: 7px 14px;
+  font-weight: 500;
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s, transform 0.15s;
 }
 
 button:hover:not(:disabled) {
-  border-color: var(--accent);
+  border-color: var(--text);
 }
 
 button:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
@@ -86,6 +83,19 @@ button.primary {
   background: var(--accent);
   border-color: var(--accent);
   color: #fff;
+  border-radius: 999px;
+  padding: 9px 20px;
+  box-shadow: var(--accent-glow);
+}
+
+button.primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+button.ghost {
+  border-color: var(--border);
+  border-radius: 999px;
 }
 
 button.link {
@@ -93,6 +103,10 @@ button.link {
   background: none;
   color: var(--accent);
   padding: 2px 4px;
+}
+
+button.link:hover:not(:disabled) {
+  text-decoration: underline;
 }
 
 :focus-visible {
@@ -105,10 +119,24 @@ input[type='number'],
 select,
 textarea {
   width: 100%;
-  border: 1px solid var(--border);
-  background: var(--panel);
-  border-radius: 8px;
-  padding: 7px 9px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  padding: 8px 11px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+::placeholder {
+  color: #a3acb3;
 }
 
 textarea {
