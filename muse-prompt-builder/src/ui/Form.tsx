@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
 import {
   ACTING_TONES,
   ANGLES,
@@ -29,16 +29,70 @@ import {
   RATIOS,
   type FormGroupId,
   type FormState,
+  type Localized,
   type MusicMode,
   type PovId,
   type Ratio,
   type ReferenceRole,
 } from '../data/types'
-import { appendBeat, resplitBeats } from '../engine/timeline'
+import { appendBeat, moveItem, resplitBeats, swapBeatContent } from '../engine/timeline'
 import { ChipMulti, Field, NumberInput, OptionSelect, Section, TextInput, Toggle } from './fields'
-import { GROUP_LABELS, UI, useT } from './i18n'
+import { GROUP_LABELS, ITEM_LABELS, UI, useT } from './i18n'
 
 export type Update = (fn: (draft: FormState) => void) => void
+
+/** Selector for the first form control of a list item rendered with `data-item={id}`. */
+const firstControl = (id: string) => ['select', 'input', 'textarea'].map((tag) => `[data-item="${id}"] ${tag}`).join(', ')
+
+/**
+ * Moves focus after the next render, e.g. to the item that takes a removed item's
+ * place, so keyboard and screen-reader users are not dropped back to the page start.
+ */
+function useFocusAfterRender(root: RefObject<HTMLElement | null>) {
+  const pending = useRef<string | null>(null)
+  useLayoutEffect(() => {
+    if (!pending.current) return
+    const target = root.current?.querySelector<HTMLElement>(pending.current)
+    pending.current = null
+    target?.focus()
+  })
+  return (selector: string) => void (pending.current = selector)
+}
+
+/** Focus target after removing item `i`: the next item, else the previous one, else the add button. */
+function afterRemove(list: { id: string }[], i: number, addButton: string): string {
+  const neighbour = list[i + 1] ?? list[i - 1]
+  return neighbour ? firstControl(neighbour.id) : `[data-add="${addButton}"]`
+}
+
+/** Focus target after a move to `to`: the same button, or the other one at either end of the list. */
+function afterMove(id: string, to: number, count: number, direction: 'up' | 'down'): string {
+  const atEnd = direction === 'up' ? to === 0 : to === count - 1
+  const button = atEnd ? (direction === 'up' ? 'down' : 'up') : direction
+  return `[data-item="${id}"] [data-move="${button}"]`
+}
+
+function MoveButtons(props: { index: number; count: number; up: Localized; down: Localized; onMove: (to: number, direction: 'up' | 'down') => void }) {
+  const t = useT()
+  const { index, count } = props
+  return (
+    <>
+      <button type="button" className="link" data-move="up" aria-label={t(props.up)} disabled={index === 0} onClick={() => props.onMove(index - 1, 'up')}>
+        {t(UI.moveUp)}
+      </button>
+      <button
+        type="button"
+        className="link"
+        data-move="down"
+        aria-label={t(props.down)}
+        disabled={index === count - 1}
+        onClick={() => props.onMove(index + 1, 'down')}
+      >
+        {t(UI.moveDown)}
+      </button>
+    </>
+  )
+}
 
 /** Drop camera choices that don't fit a newly chosen POV. */
 function applyPov(d: FormState, pov: PovId) {
@@ -62,9 +116,11 @@ export function Form(props: { state: FormState; update: Update; openGroups: Form
     ) : null
   const lensOptions = optionsForPov('lens', s.pov)
   const textureOptions = optionsForPov('phoneTexture', s.pov)
+  const root = useRef<HTMLDivElement>(null)
+  const focusAfterRender = useFocusAfterRender(root)
 
   return (
-    <div className="form">
+    <div className="form" ref={root}>
       {S(
         'format',
         <div className="row">
@@ -111,12 +167,33 @@ export function Form(props: { state: FormState; update: Update; openGroups: Form
           <p className="help">{t(UI.refHelp)}</p>
           <ol className="list">
             {s.references.map((r, i) => (
-              <li key={r.id} className="card">
+              <li key={r.id} className="card" data-item={r.id}>
                 <div className="card-head">
                   <strong>@Image{i + 1}</strong>
-                  <button type="button" className="link" onClick={() => update((d) => void d.references.splice(i, 1))}>
-                    {t(UI.remove)}
-                  </button>
+                  <div className="card-actions">
+                    <MoveButtons
+                      index={i}
+                      count={s.references.length}
+                      up={ITEM_LABELS.moveReferenceUp(`@Image${i + 1}`)}
+                      down={ITEM_LABELS.moveReferenceDown(`@Image${i + 1}`)}
+                      onMove={(to, direction) => {
+                        // The tag follows the list order, so moving changes which image is @ImageN.
+                        focusAfterRender(afterMove(r.id, to, s.references.length, direction))
+                        update((d) => void (d.references = moveItem(d.references, i, to)))
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="link"
+                      aria-label={t(ITEM_LABELS.removeReference(`@Image${i + 1}`))}
+                      onClick={() => {
+                        focusAfterRender(afterRemove(s.references, i, 'references'))
+                        update((d) => void d.references.splice(i, 1))
+                      }}
+                    >
+                      {t(UI.remove)}
+                    </button>
+                  </div>
                 </div>
                 <div className="row">
                   <Field label={UI.role}>
@@ -150,8 +227,13 @@ export function Form(props: { state: FormState; update: Update; openGroups: Form
           </ol>
           <button
             type="button"
+            data-add="references"
             disabled={s.references.length >= MAX_REFERENCE_IMAGES}
-            onClick={() => update((d) => void d.references.push({ id: newId(), role: 'character', name: '', note: '' }))}
+            onClick={() => {
+              const id = newId()
+              focusAfterRender(firstControl(id))
+              update((d) => void d.references.push({ id, role: 'character', name: '', note: '' }))
+            }}
           >
             + {t(UI.addReference)}
           </button>
@@ -220,7 +302,7 @@ export function Form(props: { state: FormState; update: Update; openGroups: Form
         </div>,
       )}
 
-      {S('timeline', <TimelineEditor state={s} update={update} />)}
+      {S('timeline', <TimelineEditor state={s} update={update} focusAfterRender={focusAfterRender} />)}
 
       {S(
         'performance',
@@ -246,7 +328,7 @@ export function Form(props: { state: FormState; update: Update; openGroups: Form
         <>
           <p className="help">{t(UI.ostHelp)}</p>
           {s.onScreenText.map((o, i) => (
-            <div key={o.id} className="row card">
+            <div key={o.id} className="row card" data-item={o.id}>
               <TextInput label={UI.ostText} value={o.text} onChange={(v) => update((d) => void (d.onScreenText[i].text = v))} />
               <TextInput label={UI.ostSurface} placeholder={UI.ostSurfacePlaceholder} value={o.surface} onChange={(v) => update((d) => void (d.onScreenText[i].surface = v))} />
               <Field label={UI.ostFrom}>
@@ -262,12 +344,28 @@ export function Form(props: { state: FormState; update: Update; openGroups: Form
                   />
                 )}
               </Field>
-              <button type="button" className="link" onClick={() => update((d) => void d.onScreenText.splice(i, 1))}>
+              <button
+                type="button"
+                className="link"
+                aria-label={t(ITEM_LABELS.removeText(i + 1))}
+                onClick={() => {
+                  focusAfterRender(afterRemove(s.onScreenText, i, 'onScreenText'))
+                  update((d) => void d.onScreenText.splice(i, 1))
+                }}
+              >
                 {t(UI.remove)}
               </button>
             </div>
           ))}
-          <button type="button" onClick={() => update((d) => void d.onScreenText.push({ id: newId(), text: '', surface: '', from: null }))}>
+          <button
+            type="button"
+            data-add="onScreenText"
+            onClick={() => {
+              const id = newId()
+              focusAfterRender(firstControl(id))
+              update((d) => void d.onScreenText.push({ id, text: '', surface: '', from: null }))
+            }}
+          >
             + {t(UI.addText)}
           </button>
         </>,
@@ -340,15 +438,15 @@ export function Form(props: { state: FormState; update: Update; openGroups: Form
   )
 }
 
-function TimelineEditor(props: { state: FormState; update: Update }) {
-  const { state: s, update } = props
+function TimelineEditor(props: { state: FormState; update: Update; focusAfterRender: (selector: string) => void }) {
+  const { state: s, update, focusAfterRender } = props
   const t = useT()
   return (
     <>
       <p className="help">{t(UI.timelineHelp)}</p>
       <ol className="list">
         {s.timeline.map((b, i) => (
-          <li key={b.id} className="card beat">
+          <li key={b.id} className="card beat" data-item={b.id}>
             <div className="card-head">
               <div className="times">
                 <Field label={UI.start}>
@@ -364,9 +462,30 @@ function TimelineEditor(props: { state: FormState; update: Update }) {
                 </Field>
                 <span className="unit">s</span>
               </div>
-              <button type="button" className="link" onClick={() => update((d) => void d.timeline.splice(i, 1))}>
-                {t(UI.remove)}
-              </button>
+              <div className="card-actions">
+                <MoveButtons
+                  index={i}
+                  count={s.timeline.length}
+                  up={ITEM_LABELS.moveBeatUp(i + 1)}
+                  down={ITEM_LABELS.moveBeatDown(i + 1)}
+                  onMove={(to, direction) => {
+                    // Times stay put; the content moves to the neighbouring beat.
+                    focusAfterRender(afterMove(s.timeline[to].id, to, s.timeline.length, direction))
+                    update((d) => void (d.timeline = swapBeatContent(d.timeline, i, to)))
+                  }}
+                />
+                <button
+                  type="button"
+                  className="link"
+                  aria-label={t(ITEM_LABELS.removeBeat(i + 1))}
+                  onClick={() => {
+                    focusAfterRender(afterRemove(s.timeline, i, 'timeline'))
+                    update((d) => void d.timeline.splice(i, 1))
+                  }}
+                >
+                  {t(UI.remove)}
+                </button>
+              </div>
             </div>
             {b.hint && <p className="hint">{t(b.hint)}</p>}
             <TextInput label={UI.action} placeholder={UI.actionPlaceholder} multiline value={b.action} onChange={(v) => update((d) => void (d.timeline[i].action = v))} />
@@ -379,7 +498,15 @@ function TimelineEditor(props: { state: FormState; update: Update }) {
         ))}
       </ol>
       <div className="row">
-        <button type="button" onClick={() => update((d) => void (d.timeline = appendBeat(d.timeline, d.format.duration)))}>
+        <button
+          type="button"
+          data-add="timeline"
+          onClick={() => {
+            const next = appendBeat(s.timeline, s.format.duration)
+            if (next.length > s.timeline.length) focusAfterRender(firstControl(next[next.length - 1].id))
+            update((d) => void (d.timeline = next))
+          }}
+        >
           + {t(UI.addBeat)}
         </button>
         <button type="button" title={t(UI.resplitHelp)} onClick={() => update((d) => void (d.timeline = resplitBeats(d.timeline, d.format.duration)))}>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { appendBeat, emptyBeat, resplitBeats } from './timeline'
+import { appendBeat, emptyBeat, moveItem, resplitBeats, swapBeatContent } from './timeline'
 
 const withAction = (start: number, end: number, action: string) => ({ ...emptyBeat(start, end), action })
 
@@ -40,5 +40,51 @@ describe('appendBeat', () => {
   })
   it('starts a timeline from nothing', () => {
     expect(appendBeat([], 8)[0]).toMatchObject({ start: 0, end: 8 })
+  })
+})
+
+describe('resplitBeats hints', () => {
+  const hint = { ko: '훅', en: 'Hook' }
+  it('drops preset hints when the beat count changes', () => {
+    const beats = [{ ...withAction(0, 2, 'a'), hint }, { ...emptyBeat(2, 7), hint }, { ...emptyBeat(7, 10), hint }]
+    expect(resplitBeats(beats, 30).map((b) => b.hint)).toEqual(Array(6).fill(undefined))
+  })
+  it('keeps them when the count stays the same', () => {
+    const beats = [{ ...withAction(0, 2, 'a'), hint }, { ...emptyBeat(2, 7), hint }, { ...emptyBeat(7, 10), hint }]
+    const out = resplitBeats(beats, 9)
+    expect(out).toHaveLength(3)
+    expect(out.map((b) => b.hint)).toEqual([hint, hint, hint])
+    expect(beats[0].hint).toBe(hint) // input untouched
+  })
+})
+
+describe('moveItem', () => {
+  it('moves an item up or down', () => {
+    expect(moveItem(['a', 'b', 'c'], 0, 1)).toEqual(['b', 'a', 'c'])
+    expect(moveItem(['a', 'b', 'c'], 2, 1)).toEqual(['a', 'c', 'b'])
+    expect(moveItem(['a', 'b', 'c'], 0, 2)).toEqual(['b', 'c', 'a'])
+  })
+  it('returns the same list for out-of-range or equal indexes', () => {
+    const list = ['a', 'b']
+    expect(moveItem(list, 0, -1)).toBe(list)
+    expect(moveItem(list, 1, 2)).toBe(list)
+    expect(moveItem(list, 1, 1)).toBe(list)
+  })
+})
+
+describe('swapBeatContent', () => {
+  it('swaps what happens and keeps times, ids and hints in place', () => {
+    const hint = { ko: '훅', en: 'Hook' }
+    const a = { ...withAction(0, 2, 'wave'), line: 'Hi', speaker: 'Mina', hint }
+    const b = { ...withAction(2, 5, 'clap'), expression: 'grin' }
+    const [x, y] = swapBeatContent([a, b], 0, 1)
+    expect(x).toMatchObject({ id: a.id, start: 0, end: 2, hint, action: 'clap', expression: 'grin', speaker: '', line: '' })
+    expect(y).toMatchObject({ id: b.id, start: 2, end: 5, action: 'wave', line: 'Hi', speaker: 'Mina' })
+    expect(y.hint).toBeUndefined()
+    expect(a.action).toBe('wave') // input untouched
+  })
+  it('returns the same list for a missing index', () => {
+    const beats = [withAction(0, 2, 'a')]
+    expect(swapBeatContent(beats, 0, 1)).toBe(beats)
   })
 })

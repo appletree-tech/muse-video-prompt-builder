@@ -104,7 +104,7 @@ export const TIMES_OF_DAY: Option[] = [
   { id: 'noon', label: L('한낮', 'Midday'), prompt: 'midday' },
   { id: 'goldenHour', label: L('해질녘 (골든아워)', 'Golden hour'), prompt: 'golden hour' },
   { id: 'blueHour', label: L('블루아워', 'Blue hour'), prompt: 'blue hour just after sunset' },
-  { id: 'evening', label: L('저녁 (실내)', 'Evening (indoors)'), prompt: 'evening' },
+  { id: 'evening', label: L('저녁', 'Evening'), prompt: 'evening' },
   { id: 'night', label: L('밤', 'Night'), prompt: 'night' },
 ]
 
