@@ -12,6 +12,7 @@ import {
   MUSIC_GENRES,
   NOTE_ROLES,
   POVS,
+  REFERENCE_KINDS,
   REFERENCE_ROLES,
   SHOT_SIZES,
   STANDARD_EXCLUSIONS,
@@ -25,7 +26,9 @@ import { newId } from '../data/defaults'
 import {
   DURATION_MAX,
   DURATION_MIN,
+  MAX_REFERENCE_AUDIOS,
   MAX_REFERENCE_IMAGES,
+  MAX_REFERENCE_VIDEOS,
   RATIOS,
   type FormGroupId,
   type FormState,
@@ -35,9 +38,10 @@ import {
   type Ratio,
   type ReferenceRole,
 } from '../data/types'
+import { referenceTags } from '../engine/buildPrompt'
 import { appendBeat, moveItem, resplitBeats, swapBeatContent } from '../engine/timeline'
 import { ChipMulti, Field, NumberInput, OptionSelect, Section, TextInput, Toggle } from './fields'
-import { GROUP_LABELS, ITEM_LABELS, UI, useT } from './i18n'
+import { GROUP_LABELS, ITEM_LABELS, REFERENCE_KIND_LABELS, UI, useT } from './i18n'
 
 export type Update = (fn: (draft: FormState) => void) => void
 
@@ -118,6 +122,7 @@ export function Form(props: { state: FormState; update: Update; openGroups: Form
   const textureOptions = optionsForPov('phoneTexture', s.pov)
   const root = useRef<HTMLDivElement>(null)
   const focusAfterRender = useFocusAfterRender(root)
+  const tags = referenceTags(s.references)
 
   return (
     <div className="form" ref={root}>
@@ -165,17 +170,18 @@ export function Form(props: { state: FormState; update: Update; openGroups: Form
         'references',
         <>
           <p className="help">{t(UI.refHelp)}</p>
+          {s.presetId === 'danceTrend' && <p className="help">{t(UI.refTipMotion)}</p>}
           <ol className="list">
             {s.references.map((r, i) => (
               <li key={r.id} className="card" data-item={r.id}>
                 <div className="card-head">
-                  <strong>@Image{i + 1}</strong>
+                  <strong>{tags[i]}</strong>
                   <div className="card-actions">
                     <MoveButtons
                       index={i}
                       count={s.references.length}
-                      up={ITEM_LABELS.moveReferenceUp(`@Image${i + 1}`)}
-                      down={ITEM_LABELS.moveReferenceDown(`@Image${i + 1}`)}
+                      up={ITEM_LABELS.moveReferenceUp(tags[i])}
+                      down={ITEM_LABELS.moveReferenceDown(tags[i])}
                       onMove={(to, direction) => {
                         // The tag follows the list order, so moving changes which image is @ImageN.
                         focusAfterRender(afterMove(r.id, to, s.references.length, direction))
@@ -185,7 +191,7 @@ export function Form(props: { state: FormState; update: Update; openGroups: Form
                     <button
                       type="button"
                       className="link"
-                      aria-label={t(ITEM_LABELS.removeReference(`@Image${i + 1}`))}
+                      aria-label={t(ITEM_LABELS.removeReference(tags[i]))}
                       onClick={() => {
                         focusAfterRender(afterRemove(s.references, i, 'references'))
                         update((d) => void d.references.splice(i, 1))
@@ -203,15 +209,25 @@ export function Form(props: { state: FormState; update: Update; openGroups: Form
                         value={r.role}
                         onChange={(e) => update((d) => void (d.references[i].role = e.target.value as ReferenceRole))}
                       >
-                        {REFERENCE_ROLES.map((role) => (
-                          <option key={role.id} value={role.id}>
-                            {t(role.label)}
-                          </option>
+                        {REFERENCE_KINDS.map((kind) => (
+                          <optgroup key={kind} label={t(REFERENCE_KIND_LABELS[kind])}>
+                            {REFERENCE_ROLES.filter((role) => role.kind === kind).map((role) => (
+                              <option key={role.id} value={role.id}>
+                                {t(role.label)}
+                              </option>
+                            ))}
+                          </optgroup>
                         ))}
                       </select>
                     )}
                   </Field>
-                  <TextInput label={UI.name} placeholder={UI.namePlaceholder} value={r.name} onChange={(v) => update((d) => void (d.references[i].name = v))} />
+                  <TextInput
+                    label={UI.name}
+                    placeholder={UI.namePlaceholder}
+                    help={r.role === 'voice' ? UI.refTipVoice : undefined}
+                    value={r.name}
+                    onChange={(v) => update((d) => void (d.references[i].name = v))}
+                  />
                 </div>
                 {NOTE_ROLES.includes(r.role) && (
                   <TextInput
@@ -228,7 +244,7 @@ export function Form(props: { state: FormState; update: Update; openGroups: Form
           <button
             type="button"
             data-add="references"
-            disabled={s.references.length >= MAX_REFERENCE_IMAGES}
+            disabled={s.references.length >= MAX_REFERENCE_IMAGES + MAX_REFERENCE_VIDEOS + MAX_REFERENCE_AUDIOS}
             onClick={() => {
               const id = newId()
               focusAfterRender(firstControl(id))

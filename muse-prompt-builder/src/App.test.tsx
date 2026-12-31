@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
@@ -61,7 +61,7 @@ describe('App', () => {
   it('hides the extra-detail field when a reference role has no use for it', async () => {
     const user = setup()
     await user.click(screen.getByRole('button', { name: /Start from a blank form/ }))
-    const refs = await openGroup(user, 'Reference images')
+    const refs = await openGroup(user, 'References')
     await user.click(refs.getByRole('button', { name: /Add reference/ }))
     await user.type(refs.getByLabelText('Name'), 'Mina')
     expect(refs.queryByLabelText('Extra detail (optional)')).not.toBeNull()
@@ -192,7 +192,7 @@ describe('accessibility', () => {
   it('focuses a new reference, and the add button once the last one is removed', async () => {
     const user = setup()
     await user.click(screen.getByRole('button', { name: /Start from a blank form/ }))
-    const refs = await openGroup(user, 'Reference images')
+    const refs = await openGroup(user, 'References')
     await user.click(refs.getByRole('button', { name: /Add reference/ }))
     expect(document.activeElement).toBe(refs.getByLabelText('Role'))
     await user.click(refs.getByRole('button', { name: 'Remove @Image1' }))
@@ -203,11 +203,11 @@ describe('accessibility', () => {
     const user = setup()
     await user.click(screen.getByRole('button', { name: /^Product ad/ }))
     await user.click(previewButton('Copy prompt'))
-    expect(screen.getByRole('status').textContent).toBe('Prompt copied.')
+    expect(within(screen.getByRole('complementary', { name: 'Prompt preview' })).getByRole('status').textContent).toBe('Prompt copied.')
     vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new DOMException('denied', 'NotAllowedError'))
     document.execCommand = vi.fn(() => false)
     await user.click(previewButton('Copy refine instruction'))
-    expect(screen.getByRole('status').textContent).toMatch(/^Couldn’t copy/)
+    expect(within(screen.getByRole('complementary', { name: 'Prompt preview' })).getByRole('status').textContent).toMatch(/^Couldn’t copy/)
     const box = screen.getByRole('textbox', { name: 'Text to copy by hand' }) as HTMLTextAreaElement
     expect(box.value).toContain(promptText())
     expect(box.value).toContain('You are helping polish a prompt')
@@ -295,7 +295,7 @@ describe('edit safety', () => {
   it('reorders references, which renumbers their tags', async () => {
     const user = setup()
     await user.click(screen.getByRole('button', { name: /Start from a blank form/ }))
-    const refs = await openGroup(user, 'Reference images')
+    const refs = await openGroup(user, 'References')
     for (const name of ['Mina', 'the lip oil']) {
       await user.click(refs.getByRole('button', { name: /Add reference/ }))
       await user.type(refs.getAllByLabelText('Name').at(-1)!, name)
@@ -341,5 +341,115 @@ describe('edit safety', () => {
     const timeline = await split(30)
     expect(timeline.getAllByLabelText('Start')).toHaveLength(6)
     expect(document.querySelectorAll('.hint')).toHaveLength(0)
+  })
+})
+
+describe('share links', () => {
+  afterEach(() => window.history.replaceState(null, '', '/'))
+
+  it('copies a link that reopens the same form, then clears it from the address bar', async () => {
+    const user = setup()
+    await user.click(screen.getByRole('button', { name: /^UGC talking head/ }))
+    await user.type((await openGroup(user, 'Situation')).getByLabelText('What moment is this?'), 'She just got home')
+    const shareButton = previewButton('Copy share link') as HTMLButtonElement
+    await waitFor(() => expect(shareButton.disabled).toBe(false))
+    await user.click(shareButton)
+    const link = await navigator.clipboard.readText()
+    expect(link).toMatch(/^http:\/\/localhost(:\d+)?\/#s=1\.[A-Za-z0-9_-]+$/)
+    const original = promptText()
+    cleanup()
+
+    window.history.replaceState(null, '', new URL(link).pathname + new URL(link).hash)
+    render(<App />)
+    expect(await screen.findByText(/Loaded from a share link/)).toBeTruthy()
+    expect(promptText()).toBe(original)
+    expect(window.location.hash).toBe('')
+    const leaving = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(leaving)
+    expect(leaving.defaultPrevented).toBe(false) // nothing typed since opening
+  })
+
+  it('says so and shows the picker when a link cannot be read', async () => {
+    window.history.replaceState(null, '', '/#s=1.not-a-real-payload')
+    render(<App />)
+    expect(await screen.findByText(/Couldn’t read this share link/)).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'What are you making?' })).toBeTruthy()
+    expect(window.location.hash).toBe('')
+  })
+})
+
+describe('A/B variants', () => {
+  it('compares output lengths, highlights what changed and copies a test sheet', async () => {
+    const user = setup()
+    await user.click(screen.getByRole('button', { name: /^UGC talking head/ }))
+    const preview = within(screen.getByRole('complementary', { name: 'Prompt preview' }))
+    await user.click(preview.getByText('A/B variants and test sheet'))
+    const tabs = preview.getAllByRole('tab')
+    expect(tabs.map((t) => t.textContent)).toEqual([expect.stringMatching(/^A: Concise/), expect.stringMatching(/^B: Detailed/)])
+    tabs[0].focus()
+    await user.keyboard('{ArrowRight}')
+    expect(tabs[1].getAttribute('aria-selected')).toBe('true')
+    expect(document.activeElement).toBe(tabs[1])
+    const panel = preview.getByRole('tabpanel')
+    expect(panel.textContent).toMatch(/\d+ lines differ from A/)
+    expect(panel.querySelectorAll('mark').length).toBeGreaterThan(0)
+    await user.click(within(panel).getByRole('button', { name: 'Copy B' }))
+    expect(await navigator.clipboard.readText()).toContain('Camera:')
+    await user.click(preview.getByRole('button', { name: 'Copy test sheet' }))
+    const sheet = await navigator.clipboard.readText()
+    expect(sheet).toContain('## A: Output length = Concise (current form)')
+    expect(sheet).toContain('## B: Output length = Detailed')
+    expect(sheet).toContain('2 variants × 2 takes × 10 s = 40 s')
+    expect(sheet).toContain(promptText())
+  })
+
+  it('says when a setting cannot change the prompt', async () => {
+    const user = setup()
+    await user.click(screen.getByRole('button', { name: /^UGC talking head/ })) // concise: no acting tone line
+    const preview = within(screen.getByRole('complementary', { name: 'Prompt preview' }))
+    await user.click(preview.getByText('A/B variants and test sheet'))
+    await user.selectOptions(preview.getByLabelText('Setting to vary'), 'tone')
+    expect(preview.getByText('With the current form, this setting does not change the prompt.')).toBeTruthy()
+    expect(preview.queryAllByRole('tab')).toHaveLength(0)
+  })
+})
+
+describe('video references', () => {
+  it('adds a motion video with its own @Video tag and attach order', async () => {
+    const user = setup()
+    await user.click(screen.getByRole('button', { name: /^Dance \/ trend/ }))
+    const refs = await openGroup(user, 'References')
+    expect(refs.getByText(/Have the original trend video\?/)).toBeTruthy()
+    for (const role of ['character', 'motion']) {
+      await user.click(refs.getByRole('button', { name: /Add reference/ }))
+      await user.selectOptions(refs.getAllByLabelText('Role').at(-1)!, role)
+    }
+    await user.type(refs.getAllByLabelText('Name')[0], 'Jiwoo')
+    const groups = [...refs.getAllByLabelText('Role')[1].querySelectorAll('optgroup')].map((g) => g.label)
+    expect(groups).toEqual(['Image', 'Video', 'Audio'])
+    expect(refs.getAllByRole('listitem').map((li) => li.querySelector('strong')?.textContent)).toEqual(['@Image1', '@Video1'])
+    expect(refs.getByRole('button', { name: 'Remove @Video1' })).toBeTruthy()
+    expect(refs.queryAllByLabelText('Extra detail (optional)')).toHaveLength(1) // only the character
+    expect(promptText()).toContain('Jiwoo performs the dance from @Video1')
+    const attach = within(screen.getByRole('heading', { name: 'Attach in Muse in this order, per kind' }).closest('section')!)
+    expect(attach.getAllByRole('listitem').map((li) => li.querySelector('code')?.textContent)).toEqual(['@Image1', '@Video1'])
+  })
+})
+
+describe('audio references', () => {
+  it("ties a voice to the speaker's first line and lists @Audio1 to attach", async () => {
+    const user = setup()
+    await user.click(screen.getByRole('button', { name: /^UGC talking head/ }))
+    const refs = await openGroup(user, 'References')
+    await user.click(refs.getByRole('button', { name: /Add reference/ }))
+    await user.type(refs.getByLabelText('Name'), 'Mina')
+    await user.click(refs.getByRole('button', { name: /Add reference/ }))
+    await user.selectOptions(refs.getAllByLabelText('Role')[1], 'voice')
+    expect(refs.getByText(/Use the exact speaker name from the timeline/)).toBeTruthy()
+    await user.type(refs.getAllByLabelText('Name')[1], 'Mina')
+    await user.type((await openGroup(user, 'Timeline')).getAllByLabelText('Line')[0], 'Hi!')
+    expect(promptText()).toContain('Mina speaks with the voice of @Audio1 and says: "Hi!"')
+    const attach = within(screen.getByRole('heading', { name: 'Attach in Muse in this order, per kind' }).closest('section')!)
+    expect(attach.getAllByRole('listitem').map((li) => li.querySelector('code')?.textContent)).toEqual(['@Image1', '@Audio1'])
   })
 })
