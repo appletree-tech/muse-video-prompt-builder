@@ -49,15 +49,17 @@ function applyPov(d: FormState, pov: PovId) {
   d.camera.phoneTexture = d.camera.phoneTexture.filter((id) => fits('phoneTexture', id))
 }
 
-export function Form(props: { state: FormState; update: Update; openGroups: FormGroupId[] }) {
+export function Form(props: { state: FormState; update: Update; openGroups: FormGroupId[]; visibleGroups: FormGroupId[] }) {
   const { state: s, update } = props
   const t = useT()
   const open = (g: FormGroupId) => props.openGroups.includes(g)
-  const S = (g: FormGroupId, children: ReactNode) => (
-    <Section key={g} title={GROUP_LABELS[g]} defaultOpen={open(g)}>
-      {children}
-    </Section>
-  )
+  const single = props.visibleGroups.length === 1
+  const S = (g: FormGroupId, children: ReactNode) =>
+    props.visibleGroups.includes(g) ? (
+      <Section key={g} title={GROUP_LABELS[g]} defaultOpen={single || open(g)} flat={single}>
+        {children}
+      </Section>
+    ) : null
   const lensOptions = optionsForPov('lens', s.pov)
   const textureOptions = optionsForPov('phoneTexture', s.pov)
 

@@ -18,8 +18,16 @@ function setup() {
 
 const promptText = () => document.querySelector('pre.prompt')?.textContent ?? ''
 
-/** The collapsible form group with this title, opened if needed. */
 async function openGroup(user: ReturnType<typeof userEvent.setup>, title: string) {
+  const step = ['Basics', 'Situation'].includes(title) ? 'Basics'
+    : ['References', 'Reference images', 'On-screen text'].includes(title) ? 'Elements'
+    : title === 'Timeline' ? 'Timeline' : 'Performance & sound'
+  const button = within(screen.getByRole('navigation')).getByText(step).closest('button')!
+  if (!button.hasAttribute('aria-current')) {
+    await user.click(button)
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: step }))
+  }
+  if (title === 'Timeline') return within(document.querySelector<HTMLElement>('.section.flat')!)
   const summary = screen.getByText(title, { selector: 'summary' })
   const details = summary.closest('details')!
   if (!details.open) await user.click(summary)
@@ -91,7 +99,7 @@ describe('App', () => {
     expect(sound.getByLabelText('Land key moves on the beat')).toBeTruthy()
     expect(promptText()).not.toContain('Cuts and')
     await user.click((await openGroup(user, 'Basics')).getByLabelText('One continuous shot, no cuts'))
-    expect(sound.getByLabelText('Land cuts and key moves on the beat')).toBeTruthy()
+    expect((await openGroup(user, 'Sound')).getByLabelText('Land cuts and key moves on the beat')).toBeTruthy()
     expect(promptText()).toContain('Cuts and key moves land on the beat of the music.')
   })
 

@@ -4,6 +4,12 @@ import type { FormGroupId, Locale, Localized } from '../data/types'
 const L = (ko: string, en: string): Localized => ({ ko, en })
 
 export const UI = {
+  brand: L('Muse 프롬프트 빌더', 'Muse Prompt Builder'),
+  heroTitle: L('숏폼 영상 프롬프트를\n항목만 채워서', 'Short-form video prompts,\nfield by field'),
+  steps: L('단계', 'Steps'),
+  prev: L('이전', 'Back'),
+  next: L('다음', 'Next'),
+  doneHint: L('마지막 단계예요. 미리보기에서 프롬프트를 복사하세요.', 'Last step. Copy your prompt from the preview.'),
   appTitle: L('숏폼 영상 프롬프트 빌더', 'Short-form Video Prompt Builder'),
   appSubtitle: L('Meta Muse Video 2용 프롬프트를 항목별로 만들어요', 'Build Meta Muse Video 2 prompts field by field'),
   pickPreset: L('어떤 영상을 만들 건가요?', 'What are you making?'),
