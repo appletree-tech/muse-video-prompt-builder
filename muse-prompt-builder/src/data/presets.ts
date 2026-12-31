@@ -40,11 +40,13 @@ export const PRESETS: Preset[] = [
     values: {
       format: { ratio: '9:16', duration: 12, continuous: true },
       pov: 'cinematic',
-      camera: { shotSize: 'closeUp', angle: 'eyeLevel', movement: 'orbit', lens: 'macro', phoneTexture: [] },
+      camera: { shotSize: 'productCloseUp', angle: 'eyeLevel', movement: 'orbit', lens: 'macro', phoneTexture: [] },
       scene: { location: '', timeOfDay: null, weather: null, lighting: 'softStudio', colorTemp: 'neutral', mood: 'luxurious' },
       style: { visual: 'commercial', color: 'vivid', texture: 'clean' },
+      // End card row for the last beat; nothing is emitted until the user types the words.
+      onScreenText: [{ text: '', surface: 'the end card', from: 9 }],
       audio: { sfx: '', musicMode: 'music', genre: 'upbeatPop', bpm: 120, musicMood: '', syncCutsToBeat: true, musicFromStart: true },
-      ending: 'heroPose',
+      ending: 'productSettle',
       exclusions: { standard: ['captions', 'watermark'], custom: '' },
       outputMode: 'detailed',
     },
@@ -173,6 +175,7 @@ export function applyPreset(id: PresetId): FormState {
     voice: { ...base.voice, ...v.voice },
     audio: { ...base.audio, ...v.audio },
     exclusions: { ...base.exclusions, ...v.exclusions },
+    onScreenText: (v.onScreenText ?? []).map((t) => ({ id: newId(), ...t })),
     presetId: id,
     timeline: beatsFromTemplate(preset.timeline),
   }

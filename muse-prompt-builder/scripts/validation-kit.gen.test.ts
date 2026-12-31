@@ -1,5 +1,5 @@
 // Generates docs/validation-kit.md (step 6). Not part of `npm test`.
-// Run: npm run gen:kit
+// Run: npm run gen:docs (CI checks that the committed file matches).
 
 import { it } from 'vitest'
 import { writeFileSync } from 'node:fs'
@@ -39,7 +39,7 @@ function scenarios(): Scenario[] {
     s.situation = 'A playful ad for a sparkling yuzu drink on a hot summer afternoon'
     s.references = [{ id: 'a', role: 'product', name: 'the can', note: 'pale yellow can with a white wave logo' }]
     s.scene.location = 'a sunlit rooftop table with ice and halved yuzu fruit'
-    s.onScreenText = [{ id: 't', text: 'Bright by nature.', surface: 'the end card' }]
+    s.onScreenText = [{ id: 't', text: 'Bright by nature.', surface: 'the end card', from: 9 }]
     setBeats(s, [
       { action: 'Close on the can from the side as cold droplets run down it' },
       { action: 'A hand lifts the can and cracks it open; fizz rises and ice clinks in a glass as it is poured' },

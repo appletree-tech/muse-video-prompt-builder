@@ -105,12 +105,32 @@ describe('presets', () => {
         const b = applyPreset(preset.id)
         a.camera.phoneTexture.push('x')
         a.exclusions.standard.push('x')
+        a.onScreenText.forEach((t) => (t.text = 'x'))
         expect(b.camera.phoneTexture).not.toContain('x')
         expect(b.exclusions.standard).not.toContain('x')
+        expect(b.onScreenText.map((t) => t.text)).not.toContain('x')
         expect(PRESETS.find((p) => p.id === preset.id)!.values.exclusions?.standard).not.toContain('x')
+      })
+
+      it('on-screen text rows get their own ids and fit the clip', () => {
+        const a = applyPreset(preset.id)
+        const b = applyPreset(preset.id)
+        a.onScreenText.forEach((t, i) => {
+          expect(t.id).toBeTruthy()
+          expect(t.id).not.toBe(b.onScreenText[i].id)
+          if (t.from !== null) expect(t.from).toBeLessThan(a.format.duration)
+        })
       })
     })
   }
+})
+
+describe('product ad preset', () => {
+  it('lays out an empty end card row for the last beat', () => {
+    const s = applyPreset('productAd')
+    expect(s.onScreenText).toEqual([{ id: expect.any(String), text: '', surface: 'the end card', from: 9 }])
+    expect(s.timeline[s.timeline.length - 1].start).toBe(9)
+  })
 })
 
 describe('splitTimeline', () => {

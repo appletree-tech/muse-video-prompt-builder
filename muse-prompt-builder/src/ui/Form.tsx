@@ -10,6 +10,7 @@ import {
   LIGHTING,
   MOODS,
   MUSIC_GENRES,
+  NOTE_ROLES,
   POVS,
   REFERENCE_ROLES,
   SHOT_SIZES,
@@ -133,7 +134,7 @@ export function Form(props: { state: FormState; update: Update; openGroups: Form
                   </Field>
                   <TextInput label={UI.name} placeholder={UI.namePlaceholder} value={r.name} onChange={(v) => update((d) => void (d.references[i].name = v))} />
                 </div>
-                {(r.role === 'character' || r.role === 'product') && (
+                {NOTE_ROLES.includes(r.role) && (
                   <TextInput
                     label={UI.note}
                     placeholder={UI.notePlaceholder}
@@ -246,12 +247,25 @@ export function Form(props: { state: FormState; update: Update; openGroups: Form
             <div key={o.id} className="row card">
               <TextInput label={UI.ostText} value={o.text} onChange={(v) => update((d) => void (d.onScreenText[i].text = v))} />
               <TextInput label={UI.ostSurface} placeholder={UI.ostSurfacePlaceholder} value={o.surface} onChange={(v) => update((d) => void (d.onScreenText[i].surface = v))} />
+              <Field label={UI.ostFrom}>
+                {(id) => (
+                  <NumberInput
+                    id={id}
+                    step={0.1}
+                    min={0}
+                    max={s.format.duration}
+                    allowEmpty
+                    value={o.from}
+                    onCommit={(n) => update((d) => void (d.onScreenText[i].from = n))}
+                  />
+                )}
+              </Field>
               <button type="button" className="link" onClick={() => update((d) => void d.onScreenText.splice(i, 1))}>
                 {t(UI.remove)}
               </button>
             </div>
           ))}
-          <button type="button" onClick={() => update((d) => void d.onScreenText.push({ id: newId(), text: '', surface: '' }))}>
+          <button type="button" onClick={() => update((d) => void d.onScreenText.push({ id: newId(), text: '', surface: '', from: null }))}>
             + {t(UI.addText)}
           </button>
         </>,
@@ -291,7 +305,11 @@ export function Form(props: { state: FormState; update: Update; openGroups: Form
               </div>
               <TextInput label={UI.musicMood} value={s.audio.musicMood} onChange={(v) => update((d) => void (d.audio.musicMood = v))} />
               <Toggle label={UI.musicFromStart} checked={s.audio.musicFromStart} onChange={(v) => update((d) => void (d.audio.musicFromStart = v))} />
-              <Toggle label={UI.syncCuts} checked={s.audio.syncCutsToBeat} onChange={(v) => update((d) => void (d.audio.syncCutsToBeat = v))} />
+              <Toggle
+                label={s.format.continuous ? UI.syncMoves : UI.syncCuts}
+                checked={s.audio.syncCutsToBeat}
+                onChange={(v) => update((d) => void (d.audio.syncCutsToBeat = v))}
+              />
             </>
           )}
         </>,

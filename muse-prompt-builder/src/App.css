@@ -300,6 +300,11 @@
   background: var(--error-soft);
   color: var(--error);
 }
+.warnings .source {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.78rem;
+}
 .attach ol {
   padding-left: 0;
 }

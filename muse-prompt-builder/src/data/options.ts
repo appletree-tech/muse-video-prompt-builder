@@ -40,6 +40,7 @@ export const POVS: (Option & { id: PovId })[] = [
 export const SHOT_SIZES: Option[] = [
   { id: 'extremeCloseUp', label: L('익스트림 클로즈업', 'Extreme close-up'), prompt: 'extreme close-up' },
   { id: 'closeUp', label: L('클로즈업 (얼굴)', 'Close-up (face)'), prompt: 'close-up on the face' },
+  { id: 'productCloseUp', label: L('제품 클로즈업', 'Product close-up'), prompt: 'close-up on the product' },
   { id: 'chestUp', label: L('가슴 위', 'Chest-up'), prompt: 'chest-up framing' },
   { id: 'waistUp', label: L('허리 위 (미디엄)', 'Waist-up (medium)'), prompt: 'waist-up medium shot' },
   { id: 'fullBody', label: L('전신', 'Full body'), prompt: 'full-body framing, head to feet in frame' },
@@ -153,6 +154,9 @@ export const VISUAL_STYLES: Option[] = [
   { id: 'cg3d', label: L('3D 애니메이션', '3D animation'), prompt: 'stylized 3D animation' },
 ]
 
+/** Styles the photoreal skin/blink realism lines clash with. */
+export const NON_PHOTOREAL_VISUALS: readonly string[] = ['animeFilm', 'stopMotion', 'claymation', 'cg3d']
+
 export const COLOR_LOOKS: Option[] = [
   { id: 'natural', label: L('자연스러운 색', 'Natural color'), prompt: 'natural color rendering' },
   { id: 'pastel', label: L('파스텔', 'Pastel'), prompt: 'pastel palette' },
@@ -214,6 +218,7 @@ export const ENDINGS: Option[] = [
   { id: 'heroPose', label: L('결정 포즈로 마무리', 'Final hero pose'), prompt: 'It ends on a confident final pose, held for a beat.' },
   { id: 'loop', label: L('처음과 이어지는 루프', 'Seamless loop'), prompt: 'The last frame matches the first frame in framing, light and movement for a seamless loop.' },
   { id: 'silentHold', label: L('대사 후 잠시 정적', 'Quiet hold after last line'), prompt: 'The last word comes a few seconds before the end, and the scene finishes without words.' },
+  { id: 'productSettle', label: L('제품에서 멈춰 마무리', 'Settles on the product'), prompt: 'The camera settles and ends on the product, held still for the last moment.' },
 ]
 
 // ---------- Exclusions (short standard lines, per the official guide) ----------
@@ -233,6 +238,12 @@ export const REFERENCE_ROLES: { id: ReferenceRole; label: Localized; defaultName
   { id: 'lastFrame', label: L('마지막 프레임', 'Last frame'), defaultName: 'the last frame' },
   { id: 'screen', label: L('화면/UI', 'Screen / UI'), defaultName: 'the phone screen' },
 ]
+
+/**
+ * Roles that show the "extra detail" field. The note stays in the state when the
+ * role changes, but it is only emitted for these roles (hidden input is never output).
+ */
+export const NOTE_ROLES: readonly ReferenceRole[] = ['character', 'product']
 
 /** Every single-select catalog, keyed for validation and UI lookup. */
 export const CATALOGS = {

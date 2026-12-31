@@ -1,5 +1,7 @@
 # 템플릿 엔진 출력 예시
 
+`npm run gen:docs`로 만든 파일이에요. 입력은 `src/engine/fixtures.ts`에 있어요.
+
 ## UGC 토킹헤드 (상세 모드)
 
 ```text
@@ -44,13 +46,17 @@ A 10-second vertical 9:16 video, one continuous shot with no cuts. Smartphone fr
 
 A real moment: she just got home and grabs her phone to tell her followers about a new lip oil.
 
-Keep Mina from @Image1 exactly as shown: face, hair, body, outfit and accessories stay the same throughout. Keep the lip oil from @Image2 exactly as shown: shape, scale, color, materials and printed lettering stay unchanged throughout.
+Keep Mina from @Image1 exactly as shown: face, hair, body, outfit and accessories stay the same throughout. Mina: 머리를 하나로 묶음. Keep the lip oil from @Image2 exactly as shown: shape, scale, color, materials and printed lettering stay unchanged throughout.
 
-Mina leans into the lens, holding the lip oil. She dabs it on her lower lip and presses her lips together. She reaches toward the phone.
+0–2s: Mina leans into the lens, holding the lip oil. Mina says: "잠깐만, 이거 진짜 말해야 돼."
+2–7s: She dabs it on her lower lip and presses her lips together. Small surprised smile. Mina says: "하나도 안 끈적여."
+7–10s: She reaches toward the phone. Mina says: "링크는 나중에, 안녕!"
 
-Mina says: "잠깐만, 이거 진짜 말해야 돼." Mina says: "하나도 안 끈적여." Mina says: "링크는 나중에, 안녕!"
+Each line is spoken once, clearly, in the order written, by the person named.
 
 Sound: quiet room tone. No music.
+
+The recording stops mid-moment, with no final pose.
 
 No captions or subtitles. No titles or added text.
 ```
@@ -80,7 +86,7 @@ Look: theatrical-quality hand-drawn cel anime with detailed painted backgrounds,
 
 Bright, energetic and expressive, still believable.
 
-Music: kawaii future bass and electro pop, 160 BPM. Cuts and key moves land on the beat of the music. No speech.
+Music: kawaii future bass and electro pop, 160 BPM, playing from the first frame to the last. Cuts and key moves land on the beat of the music. No speech.
 
 It ends on a confident final pose, held for a beat.
 

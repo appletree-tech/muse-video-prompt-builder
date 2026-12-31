@@ -1,34 +1,43 @@
 // Template engine: FormState -> Muse Video 2 prompt.
 // Pure functions, no randomness. Block order follows PLAN.md "출력 규칙".
 
-import { findOption, optionsForPov, REFERENCE_ROLES, type CatalogKey } from '../data/options'
+import { findOption, LANGUAGES, NON_PHOTOREAL_VISUALS, NOTE_ROLES, optionsForPov, REFERENCE_ROLES, type CatalogKey } from '../data/options'
 import {
   CONTINUOUS_SHOT,
   DIALOGUE_RULE,
   EXPAND_FOCUS,
   EXPAND_INSTRUCTION,
   HIDE_SHEET_LAYOUT,
+  NO_EXTRA_TEXT_WITH_OST,
   NO_MUSIC,
   MUSIC_FROM_START,
   NO_SPEECH,
+  ON_SCREEN_TEXT_BLANK,
+  ON_SCREEN_TEXT_BLANK_EXCEPT,
   ON_SCREEN_TEXT_LINE,
-  ON_SCREEN_TEXT_RULE,
+  ON_SCREEN_TEXT_PRINTED,
+  ON_SCREEN_TEXT_TIMED,
+  ON_SCREEN_TEXT_TIMED_HOLD,
   REALISM_BLOCK,
   REFERENCE_LIST_LINE,
   REFERENCE_ROLE_SENTENCE,
   REFINE_INSTRUCTION,
   SILENT_VIDEO,
   SYNC_CUTS_TO_BEAT,
+  SYNC_MOVES_TO_BEAT,
 } from '../data/phrases'
 import {
   DIALOGUE_SPLIT_WARN_SECONDS,
   MAX_REFERENCE_IMAGES,
   type Beat,
   type FormState,
+  type OnScreenText,
   type PresetId,
   type Ratio,
   type ReferenceRole,
 } from '../data/types'
+import { researchChecks } from './checks'
+import { languageMismatch, type Script } from './language'
 import { makeWarning, type Warning } from './warnings'
 
 export const MAX_PROMPT_CHARS = 32_000
@@ -59,6 +68,13 @@ export function sentence(s: string): string {
 
 const capitalize = (s: string): string => (s ? s[0].toUpperCase() + s.slice(1) : s)
 
+/** Closes a sentence that ends in a quote: no extra period when the quoted words already end one. */
+const closeQuote = (line: string, quoted: string): string => (/[.!?…。！？]$/.test(clean(quoted)) ? line : `${line}.`)
+
+/** "a", "a and b", "a, b and c" */
+const joinAnd = (items: string[]): string =>
+  items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`
+
 const joinList = (parts: (string | null | undefined)[]): string =>
   parts.map(clean).filter(Boolean).join(', ')
 
@@ -84,6 +100,7 @@ interface ResolvedRef {
   role: ReferenceRole
   /** "Mina from @Image1" */
   label: string
+  /** Empty for roles without a note field, even if the state still holds one. */
   note: string
 }
 
@@ -91,7 +108,8 @@ function resolveReferences(state: FormState): ResolvedRef[] {
   return state.references.map((r, i) => {
     const tag = `@Image${i + 1}`
     const name = clean(r.name) || REFERENCE_ROLES.find((x) => x.id === r.role)!.defaultName
-    return { tag, name, role: r.role, label: `${name} from ${tag}`, note: clean(r.note) }
+    const note = NOTE_ROLES.includes(r.role) ? clean(r.note) : ''
+    return { tag, name, role: r.role, label: `${name} from ${tag}`, note }
   })
 }
 
@@ -145,16 +163,18 @@ function formatLine(state: FormState): string {
   return `${continuous ? `${head}, ${CONTINUOUS_SHOT}` : head}. ${capitalize(opt('pov', state.pov))}.`
 }
 
-function referenceBlock(refs: ResolvedRef[], state: FormState): string {
-  if (refs.length === 0) return ''
+/** Role sentence (plus note) per reference, then the sheet-hiding sentence if it applies. */
+function referenceLines(refs: ResolvedRef[], state: FormState): string[] {
   const lines = refs.map((r) => {
     const base = fill(REFERENCE_ROLE_SENTENCE[r.role], { ref: r.label })
     return r.note ? `${base} ${capitalize(r.name)}: ${sentence(r.note)}` : base
   })
   const hasSheet = refs.some((r) => r.role === 'character' || r.role === 'product')
   if (state.hideSheetLayout && hasSheet) lines.push(HIDE_SHEET_LAYOUT)
-  return lines.join('\n')
+  return lines
 }
+
+const referenceBlock = (refs: ResolvedRef[], state: FormState): string => referenceLines(refs, state).join('\n')
 
 function sceneBlock(state: FormState): string {
   const s = state.scene
@@ -210,14 +230,42 @@ function performanceBlock(state: FormState, hasDialogue: boolean): string {
   return lines.join('\n')
 }
 
-function onScreenTextBlock(state: FormState): string {
-  const items = state.onScreenText.filter((t) => clean(t.text))
+const onScreenItems = (state: FormState): OnScreenText[] => state.onScreenText.filter((t) => clean(t.text))
+/** Text with a start time appears partway; the rest is printed before the shot begins. */
+const isTimed = (t: OnScreenText): boolean => t.from !== null && t.from > 0
+const surfaceOf = (t: OnScreenText): string => clean(t.surface) || 'the screen'
+const secondsPhrase = (n: number): string => `${fmtSeconds(n)} ${n === 1 ? 'second' : 'seconds'}`
+
+function onScreenTextBlock(state: FormState, refs: ResolvedRef[]): string {
+  const items = onScreenItems(state)
   if (items.length === 0) return ''
-  const lines = items.map((t) =>
-    fill(ON_SCREEN_TEXT_LINE, { surface: capitalize(clean(t.surface) || 'The screen'), text: clean(t.text) }),
-  )
-  lines.push(ON_SCREEN_TEXT_RULE)
+  const lines: string[] = []
+  const printed = items.filter((t) => !isTimed(t))
+  for (const t of printed) {
+    const text = clean(t.text)
+    lines.push(closeQuote(fill(ON_SCREEN_TEXT_LINE, { surface: capitalize(surfaceOf(t)), text }), text))
+  }
+  if (printed.length > 0) lines.push(ON_SCREEN_TEXT_PRINTED)
+  for (const t of items.filter(isTimed)) {
+    const text = clean(t.text)
+    const surface = surfaceOf(t)
+    lines.push(closeQuote(fill(ON_SCREEN_TEXT_TIMED, { from: secondsPhrase(t.from!), surface, text }), text))
+    lines.push(fill(ON_SCREEN_TEXT_TIMED_HOLD, { surface }))
+  }
+  // Products and screens carry their own lettering, which the reference sentence keeps.
+  const lettered = [...new Set(refs.filter((r) => r.role === 'product' || r.role === 'screen').map((r) => r.name))]
+  lines.push(lettered.length > 0 ? fill(ON_SCREEN_TEXT_BLANK_EXCEPT, { names: joinAnd(lettered) }) : ON_SCREEN_TEXT_BLANK)
   return lines.join(' ')
+}
+
+function validateOnScreenText(state: FormState, warnings: Warning[]) {
+  onScreenItems(state).forEach((t, i) => {
+    const index = i + 1
+    if (!clean(t.surface)) warnings.push(makeWarning('ostNoSurface', { index }))
+    if (isTimed(t) && t.from! >= state.format.duration) {
+      warnings.push(makeWarning('ostTimeOutOfRange', { index, from: fmtSeconds(t.from!), duration: state.format.duration }))
+    }
+  })
 }
 
 function soundBlock(state: FormState, hasDialogue: boolean, warnings: Warning[]): string {
@@ -231,7 +279,8 @@ function soundBlock(state: FormState, hasDialogue: boolean, warnings: Warning[])
   if (a.musicMode === 'music') {
     const music = joinList([opt('genre', a.genre), a.bpm ? `${a.bpm} BPM` : '', a.musicMood, a.musicFromStart ? MUSIC_FROM_START : ''])
     if (music) parts.push(`Music: ${sentence(music)}`)
-    if (a.syncCutsToBeat) parts.push(SYNC_CUTS_TO_BEAT)
+    // A continuous shot has no cuts, so only the moves follow the beat.
+    if (a.syncCutsToBeat) parts.push(state.format.continuous ? SYNC_MOVES_TO_BEAT : SYNC_CUTS_TO_BEAT)
   } else {
     parts.push(NO_MUSIC)
   }
@@ -247,6 +296,10 @@ function exclusionLines(state: FormState, warnings: Warning[]): string[] {
       if (!state.format.continuous) warnings.push(makeWarning('cutsConflict'))
       continue
     }
+    if (id === 'extraText' && onScreenItems(state).length > 0) {
+      lines.push(NO_EXTRA_TEXT_WITH_OST)
+      continue
+    }
     const p = opt('exclusion', id)
     if (p) lines.push(p)
   }
@@ -257,12 +310,64 @@ function exclusionLines(state: FormState, warnings: Warning[]): string[] {
   return lines
 }
 
+/** Endings that describe the last moment differently from a last-frame reference. */
+const LAST_FRAME_CONFLICTS = ['cutOff', 'loop', 'stillMoving']
+
+/** The ending sentence, left out (with a note) when it contradicts the rest of the form. */
+function endingSentence(state: FormState, refs: ResolvedRef[], hasDialogue: boolean, warnings: Warning[]): string {
+  const ending = findOption('ending', state.ending)
+  if (!ending) return ''
+  if (ending.id === 'silentHold' && !hasDialogue) {
+    warnings.push(makeWarning('endingNeedsDialogue', { endingKo: ending.label.ko, endingEn: ending.label.en }))
+    return ''
+  }
+  if (LAST_FRAME_CONFLICTS.includes(ending.id) && refs.some((r) => r.role === 'lastFrame')) {
+    warnings.push(makeWarning('endingVsLastFrame', { endingKo: ending.label.ko, endingEn: ending.label.en }))
+    return ''
+  }
+  return ending.prompt
+}
+
+const SCRIPT_LABELS: Record<Script, { ko: string; en: string }> = {
+  hangul: { ko: '한글', en: 'Korean script' },
+  japanese: { ko: '일본어', en: 'Japanese script' },
+  han: { ko: '한자', en: 'Chinese characters' },
+  latin: { ko: '로마자', en: 'Latin letters' },
+}
+
+/** Detailed mode writes "speaking {language}": flag it when the lines are in another script. */
+function validateLanguage(state: FormState, warnings: Warning[]) {
+  const language = LANGUAGES.find((l) => l.id === state.voice.language)
+  const found = languageMismatch(state.timeline.map((b) => clean(b.line)).filter(Boolean), state.voice.language)
+  if (!language || !found) return
+  warnings.push(
+    makeWarning('languageMismatch', {
+      scriptKo: SCRIPT_LABELS[found].ko,
+      scriptEn: SCRIPT_LABELS[found].en,
+      languageKo: language.label.ko,
+      languageEn: language.label.en,
+      prompt: language.prompt,
+    }),
+  )
+}
+
 function referenceList(refs: ResolvedRef[]): string {
   if (refs.length === 0) return ''
   return ['References:', ...refs.map((r) => fill(REFERENCE_LIST_LINE[r.role], { tag: r.tag, name: r.name }))].join('\n')
 }
 
 // ---------- concise mode ----------
+
+/** Concise performance paragraph: only what the user typed, plus the dialogue rule. */
+function concisePerformance(state: FormState, hasDialogue: boolean): string {
+  const lines: string[] = []
+  if (clean(state.performance.emotion)) lines.push(`Emotion: ${sentence(state.performance.emotion)}`)
+  if (hasDialogue) {
+    if (clean(state.voice.description)) lines.push(`Voice: ${sentence(state.voice.description)}`)
+    lines.push(DIALOGUE_RULE)
+  }
+  return lines.join(' ')
+}
 
 function buildConcise(state: FormState, refs: ResolvedRef[], hasDialogue: boolean, warnings: Warning[]): string {
   const where = joinList([state.scene.location, opt('timeOfDay', state.scene.timeOfDay)])
@@ -271,21 +376,21 @@ function buildConcise(state: FormState, refs: ResolvedRef[], hasDialogue: boolea
     .filter(Boolean)
     .join(' ')
 
-  // Validation run A (docs/validation-kit.md): the version with per-beat timestamps
-  // and an explicit ending followed the beats and the ending more closely, so
-  // concise mode keeps both; it still drops camera, look, performance and realism.
+  // Concise mode drops the selected style vocabulary (camera, weather, light, mood,
+  // color, texture, acting tone, delivery, language, realism, References list) but
+  // never what the user typed: notes, emotion, voice description and on-screen text
+  // stay, and so do the dialogue rule and the sheet-hiding toggle. Validation run A
+  // (docs/validation-results.md): per-beat timestamps and an explicit ending were
+  // followed more closely, so concise mode keeps both.
   const paragraphs = [
     first,
     sentence(state.situation),
-    refs
-      .map((r) => {
-        const base = fill(REFERENCE_ROLE_SENTENCE[r.role], { ref: r.label })
-        return r.note ? `${base} ${capitalize(r.name)}: ${sentence(r.note)}` : base
-      })
-      .join(' '),
+    referenceLines(refs, state).join(' '),
     timelineBlock(state.timeline, hasDialogue, defaultSpeakerOf(refs)),
+    concisePerformance(state, hasDialogue),
+    onScreenTextBlock(state, refs),
     soundBlock(state, hasDialogue, warnings),
-    opt('ending', state.ending),
+    endingSentence(state, refs, hasDialogue, warnings),
     exclusionLines(state, warnings).join(' '),
   ]
   return paragraphs.filter((p) => clean(p)).join('\n\n')
@@ -299,11 +404,17 @@ export function buildPrompt(state: FormState): BuildResult {
 
   if (refs.length > MAX_REFERENCE_IMAGES) warnings.push(makeWarning('tooManyReferences', { count: refs.length }))
   validateTimeline(state, warnings)
+  validateOnScreenText(state, warnings)
+  const visual = findOption('visual', state.style.visual)
+  if (state.realism && visual && NON_PHOTOREAL_VISUALS.includes(visual.id)) {
+    warnings.push(makeWarning('realismWithStylized', { styleKo: visual.label.ko, styleEn: visual.label.en }))
+  }
 
   const anyDialogue = state.timeline.some((b) => clean(b.line) !== '')
   const silent = state.audio.musicMode === 'silentVideo'
   if (silent && anyDialogue) warnings.push(makeWarning('silentWithDialogue'))
   const hasDialogue = anyDialogue && !silent
+  if (!hasDialogue && clean(state.voice.description)) warnings.push(makeWarning('voiceWithoutDialogue'))
   if (hasDialogue && state.format.duration > DIALOGUE_SPLIT_WARN_SECONDS) {
     warnings.push(makeWarning('dialogueTooLong', { duration: state.format.duration }))
   }
@@ -316,7 +427,7 @@ export function buildPrompt(state: FormState): BuildResult {
   if (state.outputMode === 'concise') {
     prompt = buildConcise(state, refs, hasDialogue, warnings)
   } else {
-    const ending = opt('ending', state.ending)
+    if (hasDialogue) validateLanguage(state, warnings)
     const blocks = [
       formatLine(state),
       sentence(state.situation),
@@ -326,15 +437,16 @@ export function buildPrompt(state: FormState): BuildResult {
       timelineBlock(state.timeline, hasDialogue, defaultSpeakerOf(refs)),
       performanceBlock(state, hasDialogue),
       state.realism ? REALISM_BLOCK : '',
-      onScreenTextBlock(state),
+      onScreenTextBlock(state, refs),
       soundBlock(state, hasDialogue, warnings),
-      ending,
+      endingSentence(state, refs, hasDialogue, warnings),
       exclusionLines(state, warnings).join(' '),
       referenceList(refs),
     ]
     prompt = blocks.filter((b) => clean(b)).join('\n\n')
   }
 
+  warnings.push(...researchChecks(state, hasDialogue, prompt))
   if (prompt.length > MAX_PROMPT_CHARS) warnings.push(makeWarning('promptTooLong', { length: prompt.length }))
 
   return {
