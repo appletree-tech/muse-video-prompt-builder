@@ -1,0 +1,452 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`image-only prompts > emptyForm, concise 1`] = `
+{
+  "attachOrder": [],
+  "prompt": "A 10-second vertical 9:16 video, one continuous shot with no cuts. Smartphone front-camera video, the phone propped on a stand out of view, fixed at eye level.
+
+No music. No speech.",
+  "warnings": [
+    "nearlyEmpty",
+  ],
+}
+`;
+
+exports[`image-only prompts > emptyForm, detailed 1`] = `
+{
+  "attachOrder": [],
+  "prompt": "A 10-second vertical 9:16 video, one continuous shot with no cuts. Smartphone front-camera video, the phone propped on a stand out of view, fixed at eye level.
+
+No music. No speech.",
+  "warnings": [
+    "nearlyEmpty",
+  ],
+}
+`;
+
+exports[`image-only prompts > everyImageRole, concise 1`] = `
+{
+  "attachOrder": [
+    "@Image1 Mina (character)",
+    "@Image2 the lip oil (product)",
+    "@Image3 the room (place)",
+    "@Image4 the first frame (firstFrame)",
+    "@Image5 the last frame (lastFrame)",
+    "@Image6 the phone screen (screen)",
+  ],
+  "prompt": "A 10-second vertical 9:16 video, one continuous shot with no cuts. Smartphone front-camera video, the phone propped on a stand out of view, fixed at eye level. Setting: a small lived-in studio apartment. Photoreal, looks like an unedited phone video.
+
+A real moment: she just got home and grabs her phone to tell her followers about a new lip oil.
+
+Keep Mina from @Image1 exactly as shown: face, hair, body, outfit and accessories stay the same throughout. Mina: red cap. Keep the lip oil from @Image2 exactly as shown: shape, scale, color, materials and printed lettering stay unchanged throughout. The lip oil: glass bottle. The whole scene takes place in the room from @Image3. Open on the first frame from @Image4 as the exact first frame. End on the last frame from @Image5 as the exact last frame. Use the phone screen from @Image6 for the screen content only; it stays exactly as shown. The reference sheets are for identity only; their grey background, multiple views and grid lines never appear on screen.
+
+0–2s: Mina leans into the lens, holding the lip oil. Mina says: "잠깐만, 이거 진짜 말해야 돼."
+2–7s: She dabs it on her lower lip and presses her lips together. Small surprised smile. Mina says: "하나도 안 끈적여."
+7–10s: She reaches toward the phone. Mina says: "링크는 나중에, 안녕!"
+
+Each line is spoken once, clearly, in the order written, by the person named.
+
+Sound: quiet room tone. No music.
+
+It ends on a confident final pose, held for a beat.
+
+No captions or subtitles. No titles or added text.",
+  "warnings": [
+    "talkingHeadLength",
+  ],
+}
+`;
+
+exports[`image-only prompts > everyImageRole, detailed 1`] = `
+{
+  "attachOrder": [
+    "@Image1 Mina (character)",
+    "@Image2 the lip oil (product)",
+    "@Image3 the room (place)",
+    "@Image4 the first frame (firstFrame)",
+    "@Image5 the last frame (lastFrame)",
+    "@Image6 the phone screen (screen)",
+  ],
+  "prompt": "A 10-second vertical 9:16 video, one continuous shot with no cuts. Smartphone front-camera video, the phone propped on a stand out of view, fixed at eye level.
+
+A real moment: she just got home and grabs her phone to tell her followers about a new lip oil.
+
+Keep Mina from @Image1 exactly as shown: face, hair, body, outfit and accessories stay the same throughout. Mina: red cap.
+Keep the lip oil from @Image2 exactly as shown: shape, scale, color, materials and printed lettering stay unchanged throughout. The lip oil: glass bottle.
+The whole scene takes place in the room from @Image3.
+Open on the first frame from @Image4 as the exact first frame.
+End on the last frame from @Image5 as the exact last frame.
+Use the phone screen from @Image6 for the screen content only; it stays exactly as shown.
+The reference sheets are for identity only; their grey background, multiple views and grid lines never appear on screen.
+
+Setting: a small lived-in studio apartment.
+Light: soft natural light from a side window, neutral white balance.
+
+Camera: chest-up framing, eye-level angle, the camera stays still, slight smartphone wide-angle distortion, plain phone footage with no cinematic camera moves, zooms or stabilization.
+Look: photoreal, looks like an unedited phone video, natural color rendering, slightly compressed phone textures and imperfect sharpness.
+
+0–2s: Mina leans into the lens, holding the lip oil. Mina says: "잠깐만, 이거 진짜 말해야 돼."
+2–7s: She dabs it on her lower lip and presses her lips together. Small surprised smile. Mina says: "하나도 안 끈적여."
+7–10s: She reaches toward the phone. Mina says: "링크는 나중에, 안녕!"
+
+Natural and unforced; nothing feels rehearsed or posed.
+Voice: speaking Korean, casual natural pace, every word fully voiced at a clear normal speaking volume, audible breaths and small hesitations between phrases.
+Each line is spoken once, clearly, in the order written, by the person named.
+
+Real skin texture with visible pores and small imperfections, no beauty filter or smoothing. Irregular natural blinking, subtle micro-expressions, realistic weight shifts and anatomically correct hands. Hair and clothing move with natural weight and follow-through.
+
+Sound: quiet room tone. No music.
+
+It ends on a confident final pose, held for a beat.
+
+No captions or subtitles. No titles or added text.
+
+References:
+@Image1: Mina, identity and outfit.
+@Image2: the lip oil, product appearance.
+@Image3: the room, the location.
+@Image4: the first frame.
+@Image5: the last frame.
+@Image6: the phone screen, screen content only.",
+  "warnings": [
+    "talkingHeadLength",
+  ],
+}
+`;
+
+exports[`image-only prompts > preset animeMv, concise 1`] = `
+{
+  "attachOrder": [],
+  "prompt": "A 15-second vertical 9:16 video. Cinematic camerawork, framed like a feature film. Theatrical-quality hand-drawn cel anime with detailed painted backgrounds.
+
+Music: kawaii future bass and electro pop, 160 BPM, playing from the first frame to the last. Cuts and key moves land on the beat of the music. No speech.
+
+It ends on a confident final pose, held for a beat.
+
+No captions or subtitles. No titles or added text. No watermark.",
+  "warnings": [
+    "nearlyEmpty",
+  ],
+}
+`;
+
+exports[`image-only prompts > preset animeMv, detailed 1`] = `
+{
+  "attachOrder": [],
+  "prompt": "A 15-second vertical 9:16 video. Cinematic camerawork, framed like a feature film.
+
+Light: warm rim light from behind, warm color temperature.
+Mood: lively and bustling.
+
+Camera: waist-up medium shot, low angle looking up, fast whip pans between moments, ultra-wide lens very close to the subject.
+Look: theatrical-quality hand-drawn cel anime with detailed painted backgrounds, pastel palette, clean digital image.
+
+Bright, energetic and expressive, still believable.
+
+Music: kawaii future bass and electro pop, 160 BPM, playing from the first frame to the last. Cuts and key moves land on the beat of the music. No speech.
+
+It ends on a confident final pose, held for a beat.
+
+No captions or subtitles. No titles or added text. No watermark.",
+  "warnings": [
+    "nearlyEmpty",
+  ],
+}
+`;
+
+exports[`image-only prompts > preset cinematicActing, concise 1`] = `
+{
+  "attachOrder": [],
+  "prompt": "A 15-second vertical 9:16 video, one continuous shot with no cuts. Cinematic camerawork, framed like a feature film. Setting: night. Photoreal live action.
+
+Sound: native production sound. No music. No speech.
+
+No captions or subtitles. No titles or added text.",
+  "warnings": [
+    "nearlyEmpty",
+    "endingNeedsDialogue",
+  ],
+}
+`;
+
+exports[`image-only prompts > preset cinematicActing, detailed 1`] = `
+{
+  "attachOrder": [],
+  "prompt": "A 15-second vertical 9:16 video, one continuous shot with no cuts. Cinematic camerawork, framed like a feature film.
+
+Setting: night.
+Light: warm rim light from behind, cool color temperature.
+Mood: tense.
+
+Camera: close-up on the face, eye-level angle, a very slow push-in, 85mm lens, wide aperture, shallow depth of field.
+Look: photoreal live action, natural color rendering, fine film grain.
+
+Award-level screen acting: small and unforced, the thought arriving in the eyes before each line, nothing theatrical.
+
+Sound: native production sound. No music. No speech.
+
+No captions or subtitles. No titles or added text.",
+  "warnings": [
+    "nearlyEmpty",
+    "endingNeedsDialogue",
+  ],
+}
+`;
+
+exports[`image-only prompts > preset danceTrend, concise 1`] = `
+{
+  "attachOrder": [],
+  "prompt": "A 12-second vertical 9:16 video, one continuous shot with no cuts. Smartphone front-camera video, the phone propped on a stand out of view, fixed at eye level. Setting: evening. Photoreal, looks like an unedited phone video.
+
+Completely silent: no speech, no music, no sound effects.
+
+The recording stops mid-moment, with no final pose.
+
+No captions or subtitles. No titles or added text.",
+  "warnings": [
+    "nearlyEmpty",
+  ],
+}
+`;
+
+exports[`image-only prompts > preset danceTrend, detailed 1`] = `
+{
+  "attachOrder": [],
+  "prompt": "A 12-second vertical 9:16 video, one continuous shot with no cuts. Smartphone front-camera video, the phone propped on a stand out of view, fixed at eye level.
+
+Setting: evening.
+Light: ordinary room lighting, no studio lights, warm color temperature.
+Mood: playful.
+
+Camera: full-body framing, head to feet in frame, eye-level angle, the camera stays still, slight smartphone wide-angle distortion, natural motion blur on fast movements, plain phone footage with no cinematic camera moves, zooms or stabilization.
+Look: photoreal, looks like an unedited phone video, natural color rendering, slightly compressed phone textures and imperfect sharpness.
+
+Bright, energetic and expressive, still believable.
+
+Real skin texture with visible pores and small imperfections, no beauty filter or smoothing. Irregular natural blinking, subtle micro-expressions, realistic weight shifts and anatomically correct hands. Hair and clothing move with natural weight and follow-through.
+
+Completely silent: no speech, no music, no sound effects.
+
+The recording stops mid-moment, with no final pose.
+
+No captions or subtitles. No titles or added text.",
+  "warnings": [
+    "nearlyEmpty",
+  ],
+}
+`;
+
+exports[`image-only prompts > preset productAd, concise 1`] = `
+{
+  "attachOrder": [],
+  "prompt": "A 12-second vertical 9:16 video, one continuous shot with no cuts. Cinematic camerawork, framed like a feature film. Polished photoreal commercial.
+
+Music: upbeat instrumental pop, 120 BPM, playing from the first frame to the last. Key moves land on the beat of the music. No speech.
+
+The camera settles and ends on the product, held still for the last moment.
+
+No captions or subtitles. No watermark.",
+  "warnings": [
+    "nearlyEmpty",
+  ],
+}
+`;
+
+exports[`image-only prompts > preset productAd, detailed 1`] = `
+{
+  "attachOrder": [],
+  "prompt": "A 12-second vertical 9:16 video, one continuous shot with no cuts. Cinematic camerawork, framed like a feature film.
+
+Light: soft diffused studio lighting, neutral white balance.
+Mood: sleek and luxurious.
+
+Camera: close-up on the product, eye-level angle, the camera orbits around the subject, macro lens for close detail.
+Look: polished photoreal commercial, vivid saturated colors, clean digital image.
+
+Music: upbeat instrumental pop, 120 BPM, playing from the first frame to the last. Key moves land on the beat of the music. No speech.
+
+The camera settles and ends on the product, held still for the last moment.
+
+No captions or subtitles. No watermark.",
+  "warnings": [
+    "nearlyEmpty",
+  ],
+}
+`;
+
+exports[`image-only prompts > preset ugcTalkingHead, concise 1`] = `
+{
+  "attachOrder": [],
+  "prompt": "A 10-second vertical 9:16 video, one continuous shot with no cuts. Smartphone front-camera video, the phone propped on a stand out of view, fixed at eye level. Photoreal, looks like an unedited phone video.
+
+Sound: quiet room tone. No music. No speech.
+
+The recording stops mid-moment, with no final pose.
+
+No captions or subtitles. No titles or added text.",
+  "warnings": [
+    "nearlyEmpty",
+  ],
+}
+`;
+
+exports[`image-only prompts > preset ugcTalkingHead, detailed 1`] = `
+{
+  "attachOrder": [],
+  "prompt": "A 10-second vertical 9:16 video, one continuous shot with no cuts. Smartphone front-camera video, the phone propped on a stand out of view, fixed at eye level.
+
+Light: soft natural light from a side window, neutral white balance.
+
+Camera: chest-up framing, eye-level angle, the camera stays still, slight smartphone wide-angle distortion, plain phone footage with no cinematic camera moves, zooms or stabilization.
+Look: photoreal, looks like an unedited phone video, natural color rendering, slightly compressed phone textures and imperfect sharpness.
+
+Natural and unforced; nothing feels rehearsed or posed.
+
+Real skin texture with visible pores and small imperfections, no beauty filter or smoothing. Irregular natural blinking, subtle micro-expressions, realistic weight shifts and anatomically correct hands. Hair and clothing move with natural weight and follow-through.
+
+Sound: quiet room tone. No music. No speech.
+
+The recording stops mid-moment, with no final pose.
+
+No captions or subtitles. No titles or added text.",
+  "warnings": [
+    "nearlyEmpty",
+  ],
+}
+`;
+
+exports[`image-only prompts > sampleAnimeMv, concise 1`] = `
+{
+  "attachOrder": [
+    "@Image1 Ririka (character)",
+  ],
+  "prompt": "A 15-second vertical 9:16 video. Cinematic camerawork, framed like a feature film. Setting: a pop, pastel maid café with heart decorations and a tiny live stage. Theatrical-quality hand-drawn cel anime with detailed painted backgrounds.
+
+A cute, stylish anime music video of a part-timer at a packed maid café in Akihabara.
+
+Keep Ririka from @Image1 exactly as shown: face, hair, body, outfit and accessories stay the same throughout. Ririka: light-blue maid dress with a white frilled apron. The reference sheets are for identity only; their grey background, multiple views and grid lines never appear on screen.
+
+0–3s: Ririka bows to the lens with a bright smile; the camera dives with the bow and rises with her.
+3–6s: She weaves between busy tables carrying a tray of tea, dodging a coworker.
+6–9s: She draws a ketchup heart on an omurice with a squeeze bottle, focused profile.
+9–12s: She makes a heart with both hands; hard cut to a small stage dance with a coworker.
+12–15s: She leans over the table, taps the lens with one finger and winks.
+
+Music: kawaii future bass and electro pop, 160 BPM, playing from the first frame to the last. Cuts and key moves land on the beat of the music. No speech.
+
+It ends on a confident final pose, held for a beat.
+
+No captions or subtitles. No titles or added text. No watermark.",
+  "warnings": [],
+}
+`;
+
+exports[`image-only prompts > sampleAnimeMv, detailed 1`] = `
+{
+  "attachOrder": [
+    "@Image1 Ririka (character)",
+  ],
+  "prompt": "A 15-second vertical 9:16 video. Cinematic camerawork, framed like a feature film.
+
+A cute, stylish anime music video of a part-timer at a packed maid café in Akihabara.
+
+Keep Ririka from @Image1 exactly as shown: face, hair, body, outfit and accessories stay the same throughout. Ririka: light-blue maid dress with a white frilled apron.
+The reference sheets are for identity only; their grey background, multiple views and grid lines never appear on screen.
+
+Setting: a pop, pastel maid café with heart decorations and a tiny live stage.
+Light: warm rim light from behind, warm color temperature.
+Mood: lively and bustling.
+
+Camera: waist-up medium shot, low angle looking up, fast whip pans between moments, ultra-wide lens very close to the subject.
+Look: theatrical-quality hand-drawn cel anime with detailed painted backgrounds, pastel palette, clean digital image.
+
+0–3s: Ririka bows to the lens with a bright smile; the camera dives with the bow and rises with her.
+3–6s: She weaves between busy tables carrying a tray of tea, dodging a coworker.
+6–9s: She draws a ketchup heart on an omurice with a squeeze bottle, focused profile.
+9–12s: She makes a heart with both hands; hard cut to a small stage dance with a coworker.
+12–15s: She leans over the table, taps the lens with one finger and winks.
+
+Bright, energetic and expressive, still believable.
+
+Music: kawaii future bass and electro pop, 160 BPM, playing from the first frame to the last. Cuts and key moves land on the beat of the music. No speech.
+
+It ends on a confident final pose, held for a beat.
+
+No captions or subtitles. No titles or added text. No watermark.
+
+References:
+@Image1: Ririka, identity and outfit.",
+  "warnings": [],
+}
+`;
+
+exports[`image-only prompts > sampleUgc, concise 1`] = `
+{
+  "attachOrder": [
+    "@Image1 Mina (character)",
+    "@Image2 the lip oil (product)",
+  ],
+  "prompt": "A 10-second vertical 9:16 video, one continuous shot with no cuts. Smartphone front-camera video, the phone propped on a stand out of view, fixed at eye level. Setting: a small lived-in studio apartment. Photoreal, looks like an unedited phone video.
+
+A real moment: she just got home and grabs her phone to tell her followers about a new lip oil.
+
+Keep Mina from @Image1 exactly as shown: face, hair, body, outfit and accessories stay the same throughout. Mina: 머리를 하나로 묶음. Keep the lip oil from @Image2 exactly as shown: shape, scale, color, materials and printed lettering stay unchanged throughout.
+
+0–2s: Mina leans into the lens, holding the lip oil. Mina says: "잠깐만, 이거 진짜 말해야 돼."
+2–7s: She dabs it on her lower lip and presses her lips together. Small surprised smile. Mina says: "하나도 안 끈적여."
+7–10s: She reaches toward the phone. Mina says: "링크는 나중에, 안녕!"
+
+Each line is spoken once, clearly, in the order written, by the person named.
+
+Sound: quiet room tone. No music.
+
+The recording stops mid-moment, with no final pose.
+
+No captions or subtitles. No titles or added text.",
+  "warnings": [],
+}
+`;
+
+exports[`image-only prompts > sampleUgc, detailed 1`] = `
+{
+  "attachOrder": [
+    "@Image1 Mina (character)",
+    "@Image2 the lip oil (product)",
+  ],
+  "prompt": "A 10-second vertical 9:16 video, one continuous shot with no cuts. Smartphone front-camera video, the phone propped on a stand out of view, fixed at eye level.
+
+A real moment: she just got home and grabs her phone to tell her followers about a new lip oil.
+
+Keep Mina from @Image1 exactly as shown: face, hair, body, outfit and accessories stay the same throughout. Mina: 머리를 하나로 묶음.
+Keep the lip oil from @Image2 exactly as shown: shape, scale, color, materials and printed lettering stay unchanged throughout.
+
+Setting: a small lived-in studio apartment.
+Light: soft natural light from a side window, neutral white balance.
+
+Camera: chest-up framing, eye-level angle, the camera stays still, slight smartphone wide-angle distortion, plain phone footage with no cinematic camera moves, zooms or stabilization.
+Look: photoreal, looks like an unedited phone video, natural color rendering, slightly compressed phone textures and imperfect sharpness.
+
+0–2s: Mina leans into the lens, holding the lip oil. Mina says: "잠깐만, 이거 진짜 말해야 돼."
+2–7s: She dabs it on her lower lip and presses her lips together. Small surprised smile. Mina says: "하나도 안 끈적여."
+7–10s: She reaches toward the phone. Mina says: "링크는 나중에, 안녕!"
+
+Natural and unforced; nothing feels rehearsed or posed.
+Voice: speaking Korean, casual natural pace, every word fully voiced at a clear normal speaking volume, audible breaths and small hesitations between phrases.
+Each line is spoken once, clearly, in the order written, by the person named.
+
+Real skin texture with visible pores and small imperfections, no beauty filter or smoothing. Irregular natural blinking, subtle micro-expressions, realistic weight shifts and anatomically correct hands. Hair and clothing move with natural weight and follow-through.
+
+Sound: quiet room tone. No music.
+
+The recording stops mid-moment, with no final pose.
+
+No captions or subtitles. No titles or added text.
+
+References:
+@Image1: Mina, identity and outfit.
+@Image2: the lip oil, product appearance.",
+  "warnings": [
+    "talkingHeadLength",
+  ],
+}
+`;

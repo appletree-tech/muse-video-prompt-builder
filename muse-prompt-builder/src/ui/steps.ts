@@ -23,9 +23,12 @@ export const STEPS: Step[] = [
   {
     id: 'elements',
     label: L('등장 요소', 'Elements'),
-    description: L('참조 이미지와 화면에 나올 글자', 'Reference images and on-screen text'),
+    description: L('참조 이미지·영상·오디오와 화면에 나올 글자', 'Image, video and audio references and on-screen text'),
     groups: ['references', 'onScreenText'],
-    warnings: ['tooManyReferences', 'ostNoSurface', 'ostTimeOutOfRange', 'manyReferences', 'groupPositions', 'layoutWords'],
+    warnings: ['tooManyReferences', 'ostNoSurface', 'ostTimeOutOfRange', 'manyReferences', 'groupPositions', 'layoutWords',
+      'tooManyVideos', 'videoInputRules', 'castFromVideo', 'motionPromptLong', 'tooManyAudios', 'voiceClipTip',
+      'voiceAdjectives', 'voiceUnbound', 'soundtrackVsMusic', 'soundtrackDropsSfx', 'soundtrackVsSilent', 'oneSoundtrack',
+      'voiceVsSilent', 'voiceVsSoundtrack'],
   },
   {
     id: 'scene',
@@ -47,7 +50,7 @@ export const STEPS: Step[] = [
     label: L('연기와 소리', 'Performance & sound'),
     description: L('연기, 목소리, 소리, 엔딩, 제외 항목', 'Acting, voice, sound, ending and exclusions'),
     groups: ['performance', 'voice', 'realism', 'audio', 'ending', 'exclusions'],
-    warnings: ['silentWithDialogue', 'silentWithSfx', 'cutsConflict', 'customExclusionTip',
+    warnings: ['voiceVsSilent', 'soundtrackVsSilent', 'silentWithDialogue', 'silentWithSfx', 'cutsConflict', 'customExclusionTip',
       'voiceWithoutDialogue', 'realismWithStylized', 'endingNeedsDialogue', 'endingVsLastFrame'],
   },
 ]

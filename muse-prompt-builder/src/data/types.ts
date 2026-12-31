@@ -15,6 +15,15 @@ export interface Option {
 
 export const RATIOS = ['9:16', '16:9', '1:1', '4:3', '3:4', '21:9'] as const
 export type Ratio = (typeof RATIOS)[number]
+/** 720p output size per ratio (official docs); reference videos must match it exactly. */
+export const OUTPUT_SIZES: Record<Ratio, string> = {
+  '9:16': '720×1280',
+  '16:9': '1280×720',
+  '1:1': '720×720',
+  '4:3': '960×720',
+  '3:4': '720×960',
+  '21:9': '1680×720',
+}
 
 export const DURATION_MIN = 4
 export const DURATION_MAX = 30
@@ -23,6 +32,12 @@ export const DURATION_DEFAULT = 10
 export const DIALOGUE_SPLIT_WARN_SECONDS = 20
 /** Official limit on reference images per request. */
 export const MAX_REFERENCE_IMAGES = 20
+/** Official limit on reference videos per request. */
+export const MAX_REFERENCE_VIDEOS = 5
+/** Official limit on reference audio clips per request. */
+export const MAX_REFERENCE_AUDIOS = 5
+/** With a motion reference the guide advises a short prompt (and several takes). */
+export const MOTION_PROMPT_MAX_WORDS = 120
 /** Official guide: past about 20 s, clips are steadier split, with or without dialogue. */
 export const LONG_CLIP_SPLIT_SECONDS = 20
 /** Official guide: aim for about this many distinct subjects or fewer when details matter. */
@@ -48,7 +63,19 @@ export const LINE_OVERRUN_SECONDS = 0.5
 export type PovId = 'selfie' | 'proppedPhone' | 'friendFilming' | 'firstPerson' | 'cinematic'
 export const PHONE_POVS: PovId[] = ['selfie', 'proppedPhone', 'friendFilming', 'firstPerson']
 
-export type ReferenceRole = 'character' | 'product' | 'place' | 'firstFrame' | 'lastFrame' | 'screen'
+export type ReferenceRole =
+  | 'character'
+  | 'product'
+  | 'place'
+  | 'firstFrame'
+  | 'lastFrame'
+  | 'screen'
+  | 'motion'
+  | 'cameraMove'
+  | 'voice'
+  | 'soundtrack'
+/** Media type of a reference; each kind has its own @tag count (@Image1, @Video1, @Audio1). */
+export type ReferenceKind = 'image' | 'video' | 'audio'
 
 export interface ReferenceItem {
   id: string

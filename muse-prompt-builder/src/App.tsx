@@ -3,6 +3,7 @@ import { emptyFormState } from './data/defaults'
 import { PRESETS, applyPreset, getPreset } from './data/presets'
 import type { FormGroupId, FormState, Locale, PresetId } from './data/types'
 import { buildPrompt } from './engine/buildPrompt'
+import { decodeShareState, readShareFragment } from './engine/share'
 import { Segmented } from './ui/fields'
 import { focusPreview, PREVIEW_HEADING_ID } from './ui/focus'
 import { Form, type Update } from './ui/Form'
@@ -19,12 +20,17 @@ const ALWAYS_OPEN: FormGroupId[] = ['format', 'pov']
 
 export default function App() {
   const [locale, setLocale] = useState<Locale>(initialLocale)
+  const localeRef = useRef(locale)
+  useEffect(() => void (localeRef.current = locale), [locale])
   const [step, setStep] = useState(0)
   const [form, setForm] = useState<FormState | null>(null)
   // The form as it was when the preset was picked; anything else is unsaved input.
   const [baseline, setBaseline] = useState<string | null>(null)
   // Bumped on preset/reset so <details> sections remount with the preset's open state.
   const [formKey, setFormKey] = useState(0)
+  // Share links (#s=...) are read once on load and on later hash changes.
+  const [opening, setOpening] = useState(() => readShareFragment(window.location.hash) !== null)
+  const [shareNotice, setShareNotice] = useState<'loaded' | 'failed' | null>(null)
   const t = (v: { ko: string; en: string }) => v[locale]
 
   // Screen readers and the browser follow the UI language (index.html starts as "ko").
@@ -66,18 +72,47 @@ export default function App() {
     setBaseline(JSON.stringify(next))
     setStep(0)
     setFormKey((k) => k + 1)
+    setShareNotice(null)
     pendingFocus.current = '.workspace .section > summary'
   }
   const backToPicker = () => {
     setForm(null)
+    setShareNotice(null)
     pendingFocus.current = '.picker h2'
   }
+
+  const dirtyRef = useRef(false)
+  useEffect(() => {
+    const open = async () => {
+      const fragment = readShareFragment(window.location.hash)
+      if (fragment === null) return
+      // Clear the link data from the address bar and this history entry right away.
+      history.replaceState(null, '', window.location.pathname + window.location.search)
+      if (dirtyRef.current && !confirm(UI.shareReplaceConfirm[localeRef.current])) return
+      setOpening(true)
+      const state = await decodeShareState(fragment)
+      if (state) {
+        setForm(state)
+        setBaseline(JSON.stringify(state))
+        setStep(0)
+        setFormKey((k) => k + 1)
+        pendingFocus.current = '.workspace .section > summary'
+      }
+      setShareNotice(state ? 'loaded' : 'failed')
+      setOpening(false)
+    }
+    void open()
+    const onHashChange = () => void open()
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [])
 
   const result = useMemo(() => (form ? buildPrompt(form) : null), [form])
 
   // Nothing is stored, so ask before a reload or tab close throws away input.
   // The browser shows its own wording and only asks after the user interacted.
   const dirty = useMemo(() => form !== null && JSON.stringify(form) !== baseline, [form, baseline])
+  useEffect(() => void (dirtyRef.current = dirty), [dirty])
   useEffect(() => {
     if (!dirty) return
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -136,7 +171,23 @@ export default function App() {
         </div>
       </header>
 
-      {!form || !result ? (
+      {/* Always rendered so the share-link notice is announced when it appears. */}
+      <div role="status" className="notice-region">
+        {shareNotice && (
+          <div className={`notice ${shareNotice}`}>
+            <span>{t(shareNotice === 'loaded' ? UI.shareLoaded : UI.shareFailed)}</span>
+            <button type="button" className="link" onClick={() => setShareNotice(null)}>
+              {t(UI.dismiss)}
+            </button>
+          </div>
+        )}
+      </div>
+
+      {opening ? (
+        <main className="picker">
+          <p>{t(UI.shareOpening)}</p>
+        </main>
+      ) : !form || !result ? (
         <main className="picker hero">
           <div className="hero-bg" aria-hidden />
           <p className="eyebrow">Muse Video 2</p>
