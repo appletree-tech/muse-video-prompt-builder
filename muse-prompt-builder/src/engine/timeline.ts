@@ -65,6 +65,6 @@ export function appendBeat(beats: Beat[], duration: number): Beat[] {
   const last = beats[beats.length - 1]
   if (last.end < duration) return [...beats, emptyBeat(last.end, duration)]
   const mid = Math.round(((last.start + last.end) / 2) * 10) / 10
-  if (mid <= last.start) return beats
+  if (mid <= last.start || mid >= last.end) return beats
   return [...beats.slice(0, -1), { ...last, end: mid }, emptyBeat(mid, last.end)]
 }

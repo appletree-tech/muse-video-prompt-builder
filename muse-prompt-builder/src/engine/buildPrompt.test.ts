@@ -106,6 +106,26 @@ describe('detailed mode', () => {
     expect(prompt).not.toContain('No music.')
   })
 
+  it('preserves spacing inside quoted lines and both kinds of on-screen text', () => {
+    const s = sampleUgc()
+    s.timeline[0].line = '여기  봐.'
+    s.onScreenText = [
+      { id: 'a', text: 'PINE  03', surface: 'the lid', from: null },
+      { id: 'b', text: 'A  B', surface: 'the end card', from: 8 },
+    ]
+    for (const outputMode of ['concise', 'detailed'] as const) {
+      const { prompt } = buildPrompt({ ...s, outputMode })
+      for (const exact of ['"여기  봐."', '"PINE  03"', '"A  B"']) expect(prompt).toContain(exact)
+    }
+  })
+
+  it('requests music even without a genre, tempo, mood or start time', () => {
+    const s = emptyFormState()
+    s.audio.musicMode = 'music'
+    s.audio.musicFromStart = false
+    expect(buildPrompt(s).prompt).toContain('Music:')
+  })
+
   it('starts beat sentences with a capital letter', () => {
     const s = emptyFormState()
     s.timeline = [{ id: 'b', start: 0, end: 2, action: 'she waves', expression: 'a confident grin', speaker: '', line: '' }]
@@ -130,6 +150,8 @@ describe('concise mode', () => {
     expect(concise).toContain('0–2s: Mina leans into the lens')
     expect(concise).toContain('Mina says: "하나도 안 끈적여."')
     expect(concise).toContain('The recording stops mid-moment')
+    expect(concise).toContain('speaking Korean')
+    expect(concise).toContain('casual natural pace')
     expect(concise).toContain('Each line is spoken once') // PLAN.md: the dialogue rule goes with every line
     expect(concise).not.toContain('Camera:')
     expect(concise).not.toContain('Real skin texture')
@@ -365,7 +387,7 @@ describe('consistency warnings', () => {
     s.timeline[2].line = 'Link in bio, bye!'
     expect(codes(s)).toContain('languageMismatch')
     expect(buildPrompt(s).prompt).toContain('speaking Korean') // output is unchanged; the user decides
-    expect(codes({ ...s, outputMode: 'concise' })).not.toContain('languageMismatch') // concise has no language line
+    expect(codes({ ...s, outputMode: 'concise' })).toContain('languageMismatch')
     s.voice.language = 'enUS'
     expect(codes(s)).not.toContain('languageMismatch')
     s.voice.language = null
@@ -494,6 +516,10 @@ describe('audio references', () => {
     expect(codes(s)).toContain('voiceAdjectives')
     s.references[2].name = 'Jiwoo'
     expect(codes(s)).toContain('voiceUnbound')
+    expect(buildPrompt(s).attachOrder.some((r) => r.kind === 'audio')).toBe(false)
+    s.references.push({ ...s.references[2], id: 'other', name: 'Mina' })
+    s.references[2].name = 'Mina'
+    expect(codes(s)).toContain('duplicateVoice')
     expect(buildPrompt(s).prompt).not.toContain('voice of @Audio1 and says')
     expect(codes(sampleUgc())).not.toContain('voiceClipTip')
   })
@@ -565,6 +591,10 @@ describe('warnings', () => {
     expect(codes(s)).not.toContain('timelineShort')
     s.format.duration = 15
     expect(codes(s)).toContain('timelineShort')
+    s.format.duration = 10
+    s.timeline[2] = { ...s.timeline[2], action: '', expression: '', line: '끝.' }
+    s.audio.musicMode = 'silentVideo'
+    expect(codes(s)).toContain('timelineShort')
   })
 
   it('drops camera options that do not fit the POV', () => {
@@ -602,6 +632,19 @@ describe('warnings', () => {
     expect(c).toContain('tooManyReferences')
   })
 
+  it('flags a removed reference by media kind without changing quoted words', () => {
+    const s = sampleUgc()
+    s.situation = 'Follow "@Video1" and show "@Image2".'
+    s.onScreenText = [{ id: 't', text: 'Read "@Image9"', surface: 'sign', from: null }]
+    s.timeline[0].line = 'Read @Audio3.'
+    s.references.push({ id: 'motion', role: 'motion', name: '', note: '' })
+    expect(codes(s)).not.toContain('missingReference')
+    s.references.splice(1, 1)
+    const r = buildPrompt(s)
+    expect(r.warnings.filter((w) => w.code === 'missingReference').map((w) => w.message.en)).toEqual([expect.stringContaining('@Image2')])
+    expect(r.prompt).toContain('Read @Audio3.')
+  })
+
   it('nudges when the form is empty', () => {
     expect(codes(emptyFormState())).toContain('nearlyEmpty')
   })
@@ -630,19 +673,67 @@ describe('helpers', () => {
     const p = 'Mina from @Image1 says: "{not a placeholder}"'
     const out = buildRefineInstruction(p)
     expect(out).toContain(p)
-    expect(out).toContain('Keep every @Image tag')
+    expect(out).toContain('Keep every @Image, @Video and @Audio tag')
   })
 
   it('expand instruction embeds the prompt and a preset-specific focus', () => {
-    const { prompt } = buildPrompt(sampleUgc())
-    const out = buildExpandInstruction(prompt, 'ugcTalkingHead')
-    expect(out).toContain(prompt)
-    expect(out).toContain('under about 250 words')
-    expect(out).toContain('Do not add, remove, reorder or translate any spoken line')
-    expect(out).toContain('do not delete or shorten any of them')
-    expect(out).not.toMatch(/\{(focus|prompt)\}/)
-    for (const p of PRESETS) expect(buildExpandInstruction('x', p.id)).not.toContain('{focus}')
-    expect(buildExpandInstruction('x', null)).toContain('about 100 words per 10 seconds')
+    for (const s of [...PRESETS.map((p) => applyPreset(p.id)), emptyFormState()]) {
+      const { prompt } = buildPrompt(s)
+      const out = buildExpandInstruction(prompt, s)
+      expect(out.endsWith(prompt)).toBe(true)
+      expect(out).toContain('Do not add, remove, reorder or translate any spoken line')
+      expect(out).toMatch(/do not delete or shorten any of them/i)
+      expect(out).not.toMatch(/\{(guidance|prompt)\}/)
+    }
+    const s = sampleUgc()
+    expect(buildExpandInstruction(buildPrompt(s).prompt, s)).toContain('talking head')
+  })
+
+  it('offers concrete expansion only for compatible settings and translates directions only', () => {
+    const s = applyPreset('animeMv')
+    s.outputMode = 'concise'
+    s.timeline[0].line = '아라  안녕'
+    const { prompt } = buildPrompt(s)
+    const expanded = buildExpandInstruction(prompt, s)
+    for (const instruction of [expanded, buildRefineInstruction(prompt)]) {
+      expect(instruction).toContain('directions in English')
+      expect(instruction).toContain('proper names, reference tags, dialogue and on-screen text verbatim')
+      expect(instruction.endsWith(prompt)).toBe(true)
+    }
+    for (const detail of ['main action', 'what the camera sees', 'audible source', 'necessary prop', '"Avoid"']) {
+      expect(expanded.split('Draft:')[0]).toContain(detail)
+    }
+    s.references = [{ id: 't', role: 'soundtrack', name: '', note: '' }, { id: 'm', role: 'cameraMove', name: '', note: '' }]
+    const locked = buildExpandInstruction(buildPrompt(s).prompt, s).split('Draft:')[0]
+    expect(locked).toContain('unchanged soundtrack as the only audio')
+    expect(locked).toContain('referenced camera move')
+    expect(expanded).toContain('selected framing and movement')
+    expect(locked).not.toMatch(/audible source|what the camera sees|selected framing and movement/)
+  })
+
+  it('respects silence, a fixed camera and referenced motion instead of prescribing sound or choreography', () => {
+    const s = applyPreset('animeMv')
+    s.camera.movement = 'static'
+    s.audio.musicMode = 'silentVideo'
+    s.references = [{ id: 'm', role: 'motion', name: 'the spin', note: '' }]
+    const guide = buildExpandInstruction(buildPrompt(s).prompt, s).split('Draft:')[0]
+    expect(guide).toContain('completely silent')
+    expect(guide).toContain('Keep the camera fixed')
+    expect(guide).toContain('Do not add steps')
+    expect(guide).not.toMatch(/audible source|what the camera sees|dynamic camerawork|synced to the music/)
+  })
+
+  it('preserves the final soundtrack line and all media bindings in both chatbot paths', () => {
+    const s = sampleUgc()
+    s.references.push({ id: 'm', role: 'cameraMove', name: 'the pan', note: '' }, { id: 'a', role: 'soundtrack', name: '', note: '' })
+    const { prompt } = buildPrompt(s)
+    expect(prompt).not.toMatch(/propped on a stand|camera stays still|Voice:|Each line is spoken/)
+    expect(prompt).toContain('잠깐만, 이거 진짜 말해야 돼.')
+    for (const out of [buildRefineInstruction(prompt), buildExpandInstruction(prompt, s)]) {
+      expect(out).toContain('@Image, @Video and @Audio')
+      expect(out).toContain('own final line')
+      expect(out.endsWith('Use @Audio1 as the unchanged soundtrack.')).toBe(true)
+    }
   })
 
   it('is deterministic', () => {

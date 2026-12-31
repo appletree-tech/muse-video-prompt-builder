@@ -21,6 +21,7 @@ import {
   VISUAL_STYLES,
   WEATHER,
   optionsForPov,
+  resolveDelivery,
 } from '../data/options'
 import { newId } from '../data/defaults'
 import {
@@ -38,7 +39,8 @@ import {
   type Ratio,
   type ReferenceRole,
 } from '../data/types'
-import { referenceTags } from '../engine/buildPrompt'
+import { referenceTags, writtenTags } from '../engine/buildPrompt'
+import { describedText } from '../engine/checks'
 import { appendBeat, moveItem, resplitBeats, swapBeatContent } from '../engine/timeline'
 import { ChipMulti, Field, NumberInput, OptionSelect, Section, TextInput, Toggle } from './fields'
 import { GROUP_LABELS, ITEM_LABELS, REFERENCE_KIND_LABELS, UI, useT } from './i18n'
@@ -123,6 +125,17 @@ export function Form(props: { state: FormState; update: Update; openGroups: Form
   const root = useRef<HTMLDivElement>(null)
   const focusAfterRender = useFocusAfterRender(root)
   const tags = referenceTags(s.references)
+  const changeReferences = (next: FormState['references'], focus?: string) => {
+    const nextTags = referenceTags(next)
+    const manual = writtenTags([...describedText(s), s.audio.sfx, s.audio.musicMood, ...s.references.map((r) => r.note)])
+    const changed = tags.filter((tag, i) => manual.has(tag) && next[nextTags.indexOf(tag)]?.id !== s.references[i].id)
+    if (changed.length) {
+      alert(t(UI.removeTagsFirst) + ' ' + changed.join(', '))
+      return
+    }
+    if (focus) focusAfterRender(focus)
+    update((d) => void (d.references = next))
+  }
 
   return (
     <div className="form" ref={root}>
@@ -183,9 +196,7 @@ export function Form(props: { state: FormState; update: Update; openGroups: Form
                       up={ITEM_LABELS.moveReferenceUp(tags[i])}
                       down={ITEM_LABELS.moveReferenceDown(tags[i])}
                       onMove={(to, direction) => {
-                        // The tag follows the list order, so moving changes which image is @ImageN.
-                        focusAfterRender(afterMove(r.id, to, s.references.length, direction))
-                        update((d) => void (d.references = moveItem(d.references, i, to)))
+                        changeReferences(moveItem(s.references, i, to), afterMove(r.id, to, s.references.length, direction))
                       }}
                     />
                     <button
@@ -193,8 +204,7 @@ export function Form(props: { state: FormState; update: Update; openGroups: Form
                       className="link"
                       aria-label={t(ITEM_LABELS.removeReference(tags[i]))}
                       onClick={() => {
-                        focusAfterRender(afterRemove(s.references, i, 'references'))
-                        update((d) => void d.references.splice(i, 1))
+                        changeReferences(s.references.toSpliced(i, 1), afterRemove(s.references, i, 'references'))
                       }}
                     >
                       {t(UI.remove)}
@@ -207,7 +217,7 @@ export function Form(props: { state: FormState; update: Update; openGroups: Form
                       <select
                         id={id}
                         value={r.role}
-                        onChange={(e) => update((d) => void (d.references[i].role = e.target.value as ReferenceRole))}
+                        onChange={(e) => changeReferences(s.references.with(i, { ...r, role: e.target.value as ReferenceRole }))}
                       >
                         {REFERENCE_KINDS.map((kind) => (
                           <optgroup key={kind} label={t(REFERENCE_KIND_LABELS[kind])}>
@@ -325,7 +335,7 @@ export function Form(props: { state: FormState; update: Update; openGroups: Form
         <>
           <OptionSelect label={UI.tone} options={ACTING_TONES} value={s.performance.tone} onChange={(v) => update((d) => void (d.performance.tone = v))} />
           <TextInput label={UI.emotion} placeholder={UI.emotionPlaceholder} value={s.performance.emotion} onChange={(v) => update((d) => void (d.performance.emotion = v))} />
-          <ChipMulti label={UI.delivery} options={DELIVERY} value={s.performance.delivery} onChange={(v) => update((d) => void (d.performance.delivery = v))} />
+          <ChipMulti label={UI.delivery} options={DELIVERY} value={s.performance.delivery} onChange={(v) => update((d) => void (d.performance.delivery = resolveDelivery(v)))} />
         </>,
       )}
 
@@ -345,7 +355,7 @@ export function Form(props: { state: FormState; update: Update; openGroups: Form
           <p className="help">{t(UI.ostHelp)}</p>
           {s.onScreenText.map((o, i) => (
             <div key={o.id} className="row card" data-item={o.id}>
-              <TextInput label={UI.ostText} value={o.text} onChange={(v) => update((d) => void (d.onScreenText[i].text = v))} />
+              <TextInput multiline label={UI.ostText} value={o.text} onChange={(v) => update((d) => void (d.onScreenText[i].text = v))} />
               <TextInput label={UI.ostSurface} placeholder={UI.ostSurfacePlaceholder} value={o.surface} onChange={(v) => update((d) => void (d.onScreenText[i].surface = v))} />
               <Field label={UI.ostFrom}>
                 {(id) => (
@@ -508,7 +518,7 @@ function TimelineEditor(props: { state: FormState; update: Update; focusAfterRen
             <TextInput label={UI.expression} value={b.expression} onChange={(v) => update((d) => void (d.timeline[i].expression = v))} />
             <div className="row">
               <TextInput label={UI.speaker} placeholder={UI.speakerPlaceholder} value={b.speaker} onChange={(v) => update((d) => void (d.timeline[i].speaker = v))} />
-              <TextInput label={UI.line} placeholder={UI.linePlaceholder} value={b.line} onChange={(v) => update((d) => void (d.timeline[i].line = v))} />
+              <TextInput multiline label={UI.line} placeholder={UI.linePlaceholder} value={b.line} onChange={(v) => update((d) => void (d.timeline[i].line = v))} />
             </div>
           </li>
         ))}

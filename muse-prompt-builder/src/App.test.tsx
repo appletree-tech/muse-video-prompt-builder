@@ -310,6 +310,28 @@ describe('edit safety', () => {
     expect(document.activeElement).toBe(refs.getByRole('button', { name: 'Move @Image2 up' }))
   })
 
+  it('prevents renumbering a manual video tag without changing quoted dialogue', async () => {
+    const user = setup()
+    const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
+    await user.click(screen.getByRole('button', { name: /^UGC talking head/ }))
+    const timeline = await openGroup(user, 'Timeline')
+    await user.type(timeline.getAllByLabelText('Line')[0], 'Watch @Video9')
+    await user.type(timeline.getAllByLabelText('Action')[0], 'Use "@Video2"')
+    const refs = await openGroup(user, 'References')
+    for (const role of ['motion', 'cameraMove']) {
+      await user.click(refs.getByRole('button', { name: /Add reference/ }))
+      await user.selectOptions(refs.getAllByLabelText('Role').at(-1)!, role)
+    }
+    const before = promptText()
+    await user.click(refs.getByRole('button', { name: 'Remove @Video1' }))
+    await user.click(refs.getByRole('button', { name: 'Move @Video2 up' }))
+    await user.selectOptions(refs.getAllByLabelText('Role')[0], 'character')
+    expect(alert).toHaveBeenCalledTimes(3)
+    expect(alert).toHaveBeenCalledWith(expect.stringContaining('@Video2'))
+    expect(promptText()).toBe(before)
+    expect(promptText()).toContain('Watch @Video9')
+  })
+
   it('moves beat content between time slots and keeps the times', async () => {
     const user = setup()
     await user.click(screen.getByRole('button', { name: /^UGC talking head/ }))

@@ -38,6 +38,13 @@ describe('appendBeat', () => {
     expect(out.map((b) => [b.start, b.end])).toEqual([[0, 4], [4, 7], [7, 10]])
     expect(out[1].action).toBe('b')
   })
+  it('stops before splitting the last tenth of a second into a zero-length beat', () => {
+    let beats = [emptyBeat(0, 4)]
+    for (let i = 0; i < 10; i++) beats = appendBeat(beats, 4)
+    expect(beats.every((b) => b.start < b.end)).toBe(true)
+    expect(beats.at(-1)?.end).toBe(4)
+  })
+
   it('starts a timeline from nothing', () => {
     expect(appendBeat([], 8)[0]).toMatchObject({ start: 0, end: 8 })
   })
