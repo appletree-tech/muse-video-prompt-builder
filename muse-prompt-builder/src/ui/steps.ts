@@ -27,8 +27,8 @@ export const STEPS: Step[] = [
     groups: ['references', 'onScreenText'],
     warnings: ['tooManyReferences', 'ostNoSurface', 'ostTimeOutOfRange', 'manyReferences', 'groupPositions', 'layoutWords',
       'tooManyVideos', 'videoInputRules', 'castFromVideo', 'motionPromptLong', 'tooManyAudios', 'voiceClipTip',
-      'voiceAdjectives', 'voiceUnbound', 'soundtrackVsMusic', 'soundtrackDropsSfx', 'soundtrackVsSilent', 'oneSoundtrack',
-      'voiceVsSilent', 'voiceVsSoundtrack'],
+      'voiceAdjectives', 'duplicateVoice', 'voiceUnbound', 'soundtrackVsMusic', 'soundtrackDropsSfx', 'soundtrackVsSilent', 'oneSoundtrack',
+      'voiceVsSilent', 'voiceVsSoundtrack', 'missingReference', 'soundtrackVoice'],
   },
   {
     id: 'scene',

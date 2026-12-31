@@ -49,13 +49,12 @@ import {
   type Beat,
   type FormState,
   type OnScreenText,
-  type PresetId,
   type Ratio,
   type ReferenceItem,
   type ReferenceKind,
   type ReferenceRole,
 } from '../data/types'
-import { researchChecks } from './checks'
+import { describedText, researchChecks } from './checks'
 import { languageMismatch, type Script } from './language'
 import { makeWarning, type Warning } from './warnings'
 
@@ -135,7 +134,10 @@ export function referenceTags(references: ReferenceItem[]): string[] {
   })
 }
 
-/** Images, then videos, then audio, each kind in list order (the order Muse numbers them). */
+export function writtenTags(fields: string[]): Set<string> {
+  return new Set(fields.flatMap((text) => text.match(/@(?:Image|Video|Audio)\d+(?![a-zA-Z0-9_])/g) ?? []))
+}
+
 function resolveReferences(state: FormState, warnings: Warning[]): ResolvedRef[] {
   const tags = referenceTags(state.references)
   const refs = state.references.map((r, i) => {
@@ -153,7 +155,7 @@ function resolveReferences(state: FormState, warnings: Warning[]): ResolvedRef[]
   if (silent && voices) warnings.push(makeWarning('voiceVsSilent'))
   if (!silent && tracks && voices) warnings.push(makeWarning('voiceVsSoundtrack'))
 
-  const omitAudio = silent || tracks > 1 || (tracks > 0 && voices)
+  const omitAudio = silent || tracks > 1 || (tracks > 0 && voices) || (voices && !validateVoices(state, refs, warnings))
   return REFERENCE_KINDS.flatMap((kind) => (kind === 'audio' && omitAudio ? [] : refs.filter((r) => r.kind === kind)))
 }
 
@@ -170,16 +172,16 @@ function povOption(key: CatalogKey, id: string | null, state: FormState, warning
 
 const opt = (key: CatalogKey, id: string | null): string => findOption(key, id)?.prompt ?? ''
 
-const beatHasContent = (b: Beat): boolean =>
-  [b.action, b.expression, b.line].some((s) => clean(s) !== '')
+const beatHasContent = (b: Beat, includeDialogue: boolean): boolean =>
+  !!(clean(b.action) || clean(b.expression) || (includeDialogue && clean(b.line)))
 
 /**
  * `defaultSpeaker` is used when the beat has no speaker (the first character reference, if any).
  * `voiceTag` binds a voice reference to this line ("speaks with the voice of @Audio1").
  */
 function dialogueLine(b: Beat, defaultSpeaker: string | null, voiceTag?: string): string {
-  const line = clean(b.line).replace(/^["“]|["”]$/g, '')
-  if (!line) return ''
+  if (!b.line.trim()) return ''
+  const line = b.line.replace(/^(?:"([\s\S]*)"|“([\s\S]*)”)$/, (_, straight, curly) => straight ?? curly)
   const speaker = clean(b.speaker) || defaultSpeaker
   if (speaker && voiceTag) return fill(VOICE_LINE, { speaker: capitalize(speaker), tag: voiceTag, line })
   return speaker ? `${capitalize(speaker)} says: "${line}"` : `They say: "${line}"`
@@ -202,8 +204,8 @@ function validateTimeline(state: FormState, warnings: Warning[]) {
     if (b.end > state.format.duration) warnings.push(makeWarning('beatOutOfRange', { index, duration: state.format.duration }))
     if (i > 0 && b.start < beats[i - 1].end) warnings.push(makeWarning('beatOverlap', { index }))
   })
-  const last = beats[beats.length - 1]
-  if (last && beats.some(beatHasContent) && last.end < state.format.duration) {
+  const last = beats.findLast((beat) => beatHasContent(beat, state.audio.musicMode !== 'silentVideo'))
+  if (last && last.end < state.format.duration) {
     const rest = Math.round((state.format.duration - last.end) * 10) / 10
     warnings.push(makeWarning('timelineShort', { end: fmtSeconds(last.end), rest: fmtSeconds(rest) }))
   }
@@ -211,10 +213,17 @@ function validateTimeline(state: FormState, warnings: Warning[]) {
 
 // ---------- block builders ----------
 
-function formatLine(state: FormState): string {
+function formatLine(state: FormState, cameraFromVideo: boolean): string {
   const { duration, ratio, continuous } = state.format
-  const head = `A ${duration}-second ${RATIO_WORDS[ratio]} video`
-  return `${continuous ? `${head}, ${CONTINUOUS_SHOT}` : head}. ${capitalize(opt('pov', state.pov))}.`
+  const head = `A ${duration}-second ${RATIO_WORDS[ratio]} video${continuous ? `, ${CONTINUOUS_SHOT}` : ''}.`
+  if (cameraFromVideo) return head
+  const pov = capitalize(opt('pov', state.pov))
+  const framing = state.outputMode === 'concise' ? joinList([
+    opt('shotSize', state.camera.shotSize),
+    opt('angle', state.camera.angle),
+    state.camera.movement === 'static' && state.pov !== 'proppedPhone' ? opt('movement', 'static') : '',
+  ]) : ''
+  return `${head} ${joinList([pov, framing])}.`
 }
 
 /** Role sentence (plus note) per reference, then the sheet-hiding sentence if it applies. */
@@ -232,8 +241,6 @@ function referenceLines(refs: ResolvedRef[], state: FormState): string[] {
   return lines
 }
 
-const referenceBlock = (refs: ResolvedRef[], state: FormState): string => referenceLines(refs, state).join('\n')
-
 function sceneBlock(state: FormState): string {
   const s = state.scene
   const lines: string[] = []
@@ -246,9 +253,9 @@ function sceneBlock(state: FormState): string {
   return lines.join('\n')
 }
 
-function cameraBlock(state: FormState, warnings: Warning[]): string {
+function cameraBlock(state: FormState, cameraFromVideo: boolean, warnings: Warning[]): string {
   const c = state.camera
-  const parts = joinList([
+  const parts = cameraFromVideo ? '' : joinList([
     opt('shotSize', c.shotSize),
     opt('angle', c.angle),
     povOption('movement', c.movement, state, warnings),
@@ -262,7 +269,6 @@ function cameraBlock(state: FormState, warnings: Warning[]): string {
 function timelineBlock(beats: Beat[], includeDialogue: boolean, defaultSpeaker: string | null, voices = new Map<string, string>()): string {
   const bound = new Set<string>() // each voice goes on its speaker's first line only
   return beats
-    .filter(beatHasContent)
     .map((b) => {
       let voiceTag: string | undefined
       const speaker = speakerOf(b, defaultSpeaker)
@@ -283,7 +289,7 @@ function performanceBlock(state: FormState, hasDialogue: boolean): string {
   const p = state.performance
   const lines: string[] = []
   const tone = opt('tone', p.tone)
-  if (tone) lines.push(tone)
+  if (state.outputMode === 'detailed' && tone) lines.push(tone)
   if (clean(p.emotion)) lines.push(`Emotion: ${sentence(p.emotion)}`)
   if (hasDialogue) {
     const delivery = joinList(p.delivery.map((id) => opt('delivery', id)))
@@ -292,7 +298,7 @@ function performanceBlock(state: FormState, hasDialogue: boolean): string {
     if (voice) lines.push(`Voice: ${sentence(voice)}`)
     lines.push(DIALOGUE_RULE)
   }
-  return lines.join('\n')
+  return lines.join(state.outputMode === 'concise' ? ' ' : '\n')
 }
 
 const onScreenItems = (state: FormState): OnScreenText[] => state.onScreenText.filter((t) => clean(t.text))
@@ -307,12 +313,12 @@ function onScreenTextBlock(state: FormState, refs: ResolvedRef[]): string {
   const lines: string[] = []
   const printed = items.filter((t) => !isTimed(t))
   for (const t of printed) {
-    const text = clean(t.text)
+    const text = t.text
     lines.push(closeQuote(fill(ON_SCREEN_TEXT_LINE, { surface: capitalize(surfaceOf(t)), text }), text))
   }
   if (printed.length > 0) lines.push(ON_SCREEN_TEXT_PRINTED)
   for (const t of items.filter(isTimed)) {
-    const text = clean(t.text)
+    const text = t.text
     const surface = surfaceOf(t)
     lines.push(closeQuote(fill(ON_SCREEN_TEXT_TIMED, { from: secondsPhrase(t.from!), surface, text }), text))
     lines.push(fill(ON_SCREEN_TEXT_TIMED_HOLD, { surface }))
@@ -333,15 +339,15 @@ function validateOnScreenText(state: FormState, warnings: Warning[]) {
   })
 }
 
-function soundBlock(state: FormState, refs: ResolvedRef[], hasDialogue: boolean, warnings: Warning[]): string {
+function soundBlock(state: FormState, soundtrack: boolean, hasDialogue: boolean, warnings: Warning[]): string {
   const a = state.audio
-  const soundtrack = refs.some((r) => r.role === 'soundtrack')
   if (a.musicMode === 'silentVideo') {
     if (clean(a.sfx)) warnings.push(makeWarning('silentWithSfx'))
     return SILENT_VIDEO
   }
   if (soundtrack) {
     // The copied audio is the whole soundtrack: no generated music, effects or "No speech."
+    if (hasDialogue || clean(state.voice.description)) warnings.push(makeWarning('soundtrackVoice'))
     if (a.musicMode === 'music') warnings.push(makeWarning('soundtrackVsMusic'))
     if (clean(a.sfx)) warnings.push(makeWarning('soundtrackDropsSfx'))
     return ''
@@ -350,7 +356,7 @@ function soundBlock(state: FormState, refs: ResolvedRef[], hasDialogue: boolean,
   if (clean(a.sfx)) parts.push(`Sound: ${sentence(a.sfx)}`)
   if (a.musicMode === 'music') {
     const music = joinList([opt('genre', a.genre), a.bpm ? `${a.bpm} BPM` : '', a.musicMood, a.musicFromStart ? MUSIC_FROM_START : ''])
-    if (music) parts.push(`Music: ${sentence(music)}`)
+    parts.push(`Music: ${sentence(music || 'background music')}`)
     // A continuous shot has no cuts, so only the moves follow the beat.
     if (a.syncCutsToBeat) parts.push(state.format.continuous ? SYNC_MOVES_TO_BEAT : SYNC_CUTS_TO_BEAT)
   } else {
@@ -401,16 +407,20 @@ function endingSentence(state: FormState, refs: ResolvedRef[], hasDialogue: bool
 }
 
 /** Voice references: adjectives that override them, clip length, and voices no line uses. */
-function validateVoices(state: FormState, refs: ResolvedRef[], hasDialogue: boolean, warnings: Warning[]) {
+function validateVoices(state: FormState, refs: ResolvedRef[], warnings: Warning[]): boolean {
   const voices = refs.filter((r) => r.role === 'voice')
-  if (voices.length === 0) return
   warnings.push(makeWarning('voiceClipTip'))
   if (clean(state.voice.description)) warnings.push(makeWarning('voiceAdjectives'))
   const defaultSpeaker = defaultSpeakerOf(refs)
-  const speakers = new Set(hasDialogue ? state.timeline.filter((b) => clean(b.line)).map((b) => speakerOf(b, defaultSpeaker)) : [])
+  const speakers = new Set(state.timeline.filter((b) => clean(b.line)).map((b) => speakerOf(b, defaultSpeaker)))
+  const assigned = new Set<string>()
   for (const v of voices) {
-    if (!speakers.has(v.name.toLowerCase())) warnings.push(makeWarning('voiceUnbound', { tag: v.tag, name: v.name }))
+    const speaker = v.name.toLowerCase()
+    if (!speakers.has(speaker)) warnings.push(makeWarning('voiceUnbound', { tag: v.tag, name: v.name }))
+    else if (assigned.has(speaker)) warnings.push(makeWarning('duplicateVoice', { name: v.name }))
+    else assigned.add(speaker)
   }
+  return assigned.size === voices.length
 }
 
 const SCRIPT_LABELS: Record<Script, { ko: string; en: string }> = {
@@ -420,7 +430,6 @@ const SCRIPT_LABELS: Record<Script, { ko: string; en: string }> = {
   latin: { ko: '로마자', en: 'Latin letters' },
 }
 
-/** Detailed mode writes "speaking {language}": flag it when the lines are in another script. */
 function validateLanguage(state: FormState, warnings: Warning[]) {
   const language = LANGUAGES.find((l) => l.id === state.voice.language)
   const found = languageMismatch(state.timeline.map((b) => clean(b.line)).filter(Boolean), state.voice.language)
@@ -441,44 +450,10 @@ function referenceList(refs: ResolvedRef[]): string {
   return ['References:', ...refs.map((r) => fill(REFERENCE_LIST_LINE[r.role], { tag: r.tag, name: r.name }))].join('\n')
 }
 
-// ---------- concise mode ----------
-
-/** Concise performance paragraph: only what the user typed, plus the dialogue rule. */
-function concisePerformance(state: FormState, hasDialogue: boolean): string {
-  const lines: string[] = []
-  if (clean(state.performance.emotion)) lines.push(`Emotion: ${sentence(state.performance.emotion)}`)
-  if (hasDialogue) {
-    if (clean(state.voice.description)) lines.push(`Voice: ${sentence(state.voice.description)}`)
-    lines.push(DIALOGUE_RULE)
-  }
-  return lines.join(' ')
-}
-
-function buildConcise(state: FormState, refs: ResolvedRef[], hasDialogue: boolean, warnings: Warning[]): string {
+function conciseSetting(state: FormState): string {
   const where = joinList([state.scene.location, opt('timeOfDay', state.scene.timeOfDay)])
   const look = opt('visual', state.style.visual)
-  const first = [formatLine(state), where && `Setting: ${sentence(where)}`, look && `${sentence(capitalize(look))}`]
-    .filter(Boolean)
-    .join(' ')
-
-  // Concise mode drops the selected style vocabulary (camera, weather, light, mood,
-  // color, texture, acting tone, delivery, language, realism, References list) but
-  // never what the user typed: notes, emotion, voice description and on-screen text
-  // stay, and so do the dialogue rule and the sheet-hiding toggle. Validation run A
-  // (docs/validation-results.md): per-beat timestamps and an explicit ending were
-  // followed more closely, so concise mode keeps both.
-  const paragraphs = [
-    first,
-    sentence(state.situation),
-    referenceLines(refs, state).join(' '),
-    timelineBlock(state.timeline, hasDialogue, defaultSpeakerOf(refs), voicesOf(refs)),
-    concisePerformance(state, hasDialogue),
-    onScreenTextBlock(state, refs),
-    soundBlock(state, refs, hasDialogue, warnings),
-    endingSentence(state, refs, hasDialogue, warnings),
-    exclusionLines(state, warnings).join(' '),
-  ]
-  return paragraphs.filter((p) => clean(p)).join('\n\n')
+  return [where && `Setting: ${sentence(where)}`, look && sentence(capitalize(look))].filter(Boolean).join(' ')
 }
 
 // ---------- public API ----------
@@ -492,7 +467,8 @@ export function buildPrompt(state: FormState): BuildResult {
   if (images > MAX_REFERENCE_IMAGES) warnings.push(makeWarning('tooManyReferences', { count: images }))
   if (videos.length > MAX_REFERENCE_VIDEOS) warnings.push(makeWarning('tooManyVideos', { count: videos.length }))
   if (videos.length > 0) warnings.push(makeWarning('videoInputRules', { size: OUTPUT_SIZES[state.format.ratio] }))
-  if (videos.some((r) => r.role === 'cameraMove')) warnings.push(makeWarning('castFromVideo'))
+  const cameraFromVideo = videos.some((r) => r.role === 'cameraMove')
+  if (cameraFromVideo) warnings.push(makeWarning('castFromVideo'))
   validateTimeline(state, warnings)
   validateOnScreenText(state, warnings)
   const visual = findOption('visual', state.style.visual)
@@ -504,42 +480,41 @@ export function buildPrompt(state: FormState): BuildResult {
   const silent = state.audio.musicMode === 'silentVideo'
   if (silent && anyDialogue) warnings.push(makeWarning('silentWithDialogue'))
   const hasDialogue = anyDialogue && !silent
+  const soundtrack = refs.find((r) => r.role === 'soundtrack')
+  const generateSpeech = hasDialogue && !soundtrack
+  if (generateSpeech) validateLanguage(state, warnings)
   if (!hasDialogue && clean(state.voice.description)) warnings.push(makeWarning('voiceWithoutDialogue'))
   if (hasDialogue && state.format.duration > DIALOGUE_SPLIT_WARN_SECONDS) {
     warnings.push(makeWarning('dialogueTooLong', { duration: state.format.duration }))
   }
 
   const hasContent =
-    clean(state.situation) !== '' || refs.length > 0 || state.timeline.some(beatHasContent)
+    clean(state.situation) !== '' || refs.length > 0 || state.timeline.some((beat) => beatHasContent(beat, hasDialogue))
   if (!hasContent) warnings.push(makeWarning('nearlyEmpty'))
 
-  let prompt: string
-  if (state.outputMode === 'concise') {
-    prompt = buildConcise(state, refs, hasDialogue, warnings)
-  } else {
-    if (hasDialogue) validateLanguage(state, warnings)
-    const blocks = [
-      formatLine(state),
-      sentence(state.situation),
-      referenceBlock(refs, state),
-      sceneBlock(state),
-      cameraBlock(state, warnings),
-      timelineBlock(state.timeline, hasDialogue, defaultSpeakerOf(refs), voicesOf(refs)),
-      performanceBlock(state, hasDialogue),
-      state.realism ? REALISM_BLOCK : '',
-      onScreenTextBlock(state, refs),
-      soundBlock(state, refs, hasDialogue, warnings),
-      endingSentence(state, refs, hasDialogue, warnings),
-      exclusionLines(state, warnings).join(' '),
-      referenceList(refs),
-    ]
-    prompt = blocks.filter((b) => clean(b)).join('\n\n')
-  }
+  const concise = state.outputMode === 'concise'
+  const format = formatLine(state, cameraFromVideo)
+  const blocks = [
+    concise ? [format, conciseSetting(state)].filter(Boolean).join(' ') : format,
+    sentence(state.situation),
+    referenceLines(refs, state).join(concise ? ' ' : '\n'),
+    !concise && sceneBlock(state),
+    !concise && cameraBlock(state, cameraFromVideo, warnings),
+    timelineBlock(state.timeline, hasDialogue, defaultSpeakerOf(refs), generateSpeech ? voicesOf(refs) : undefined),
+    performanceBlock(state, generateSpeech),
+    !concise && state.realism && REALISM_BLOCK,
+    onScreenTextBlock(state, refs),
+    soundBlock(state, !!soundtrack, hasDialogue, warnings),
+    endingSentence(state, refs, hasDialogue, warnings),
+    exclusionLines(state, warnings).join(' '),
+    !concise && referenceList(refs),
+    soundtrack && fill(SOUNDTRACK_LINE, { tag: soundtrack.tag }),
+  ]
+  const prompt = blocks.filter(Boolean).join('\n\n')
 
-  // An audio copy goes on its own final line (official guide §4); Muse copies one soundtrack.
-  const soundtracks = refs.filter((r) => r.role === 'soundtrack')
-  if (soundtracks.length > 0) prompt = [prompt, fill(SOUNDTRACK_LINE, { tag: soundtracks[0].tag })].filter((p) => clean(p)).join('\n\n')
-  validateVoices(state, refs, hasDialogue, warnings)
+  for (const tag of writtenTags(describedText(state))) {
+    if (!refs.some((r) => r.tag === tag)) warnings.push(makeWarning('missingReference', { tag }))
+  }
 
   warnings.push(...researchChecks(state, hasDialogue, prompt))
   const words = prompt.split(/\s+/).filter(Boolean).length
@@ -570,11 +545,31 @@ export function buildRefineInstruction(prompt: string): string {
   return fill(REFINE_INSTRUCTION, { prompt })
 }
 
-/**
- * "Flesh out" instruction: asks the user's chatbot to add scene-specific detail
- * (per-beat action, camera, sound, scene-specific guards) around the fixed skeleton.
- */
-export function buildExpandInstruction(prompt: string, presetId: PresetId | null): string {
-  const focus = EXPAND_FOCUS[presetId ?? 'default'] ?? EXPAND_FOCUS.default
-  return fill(EXPAND_INSTRUCTION, { focus, prompt })
+export function buildExpandInstruction(prompt: string, state: FormState): string {
+  const roles = new Set(state.references.map((ref) => ref.role))
+  const guidance: string[] = []
+  if (state.audio.musicMode === 'silentVideo') guidance.push('Keep the clip completely silent. Describe only visible action.')
+  else if (roles.has('soundtrack')) guidance.push('Use the unchanged soundtrack as the only audio. Treat any dialogue as timing cues.')
+  else {
+    if (state.audio.musicMode === 'none') guidance.push('Keep music off.')
+    guidance.push('Where sound is implied, specify the audible source and timing. Preserve quiet beats and existing audio choices.')
+  }
+
+  if (roles.has('cameraMove')) guidance.push('Follow the referenced camera move and framing without adding another move.')
+  else if (state.camera.movement === 'static' || state.pov === 'proppedPhone') guidance.push('Keep the camera fixed.')
+  else guidance.push('Where framing is unclear, describe what the camera sees during the action. Respect the chosen POV and movement.')
+
+  if (state.outputMode === 'concise' && !roles.has('cameraMove')) {
+    const framing = joinList([opt('shotSize', state.camera.shotSize), opt('angle', state.camera.angle), povOption('movement', state.camera.movement, state, [])])
+    if (framing) guidance.push('Keep the selected framing and movement: ' + sentence(framing))
+  }
+
+  if (roles.has('product') || state.presetId === 'productAd') {
+    guidance.push('Preserve the product, materials and label. Do not invent features, claims, accessories or results.')
+  }
+  if (roles.has('motion')) guidance.push('Let the motion reference supply choreography and timing. Do not add steps or retime the action.')
+  else guidance.push('Clarify the main action in each unclear beat and the position it leaves for the next beat.')
+
+  if (state.presetId && !(roles.has('motion') && state.presetId === 'danceTrend')) guidance.push(EXPAND_FOCUS[state.presetId])
+  return fill(EXPAND_INSTRUCTION, { guidance: guidance.map((line) => `- ${line}`).join('\n'), prompt })
 }

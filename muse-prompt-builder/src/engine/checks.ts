@@ -47,13 +47,13 @@ const LAYOUT_PATTERNS = [/\b(?:blender|render(?:s|ed|ing)?|mannequins?|placehold
  * Free text the form shows, except quoted words (dialogue lines, on-screen text),
  * which are meant to be said or printed as written.
  */
-function describedText(state: FormState): string[] {
+export function describedText(state: FormState): string[] {
   const a = state.audio
   return [
     state.situation,
     ...state.references.flatMap((r) => [r.name, NOTE_ROLES.includes(r.role) ? r.note : '']),
     state.scene.location,
-    ...state.timeline.flatMap((b) => [b.action, b.expression]),
+    ...state.timeline.flatMap((b) => [b.action, b.expression, b.speaker]),
     state.performance.emotion,
     state.voice.description,
     a.musicMode === 'silentVideo' ? '' : a.sfx,

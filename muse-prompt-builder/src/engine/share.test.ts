@@ -196,3 +196,14 @@ describe('sanitizeState', () => {
     }
   })
 })
+
+it('retains multiline literal tags, inner quotes and spacing through sharing', async () => {
+  const s = sampleUgc()
+  s.timeline[0].line = '여기  "둘"\n@Audio7'
+  s.onScreenText = [{ id: 'o', text: 'PINE  03\n@Video9', surface: 'the lid', from: null }]
+  const restored = await roundTrip(s)
+  const result = buildPrompt(restored!)
+  expect(result.prompt).toContain(s.timeline[0].line)
+  expect(result.prompt).toContain(s.onScreenText[0].text)
+  expect(result.warnings.map((w) => w.code)).not.toContain('missingReference')
+})

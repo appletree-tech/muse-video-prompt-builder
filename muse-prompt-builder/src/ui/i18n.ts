@@ -27,10 +27,10 @@ export const UI = {
   copyPrompt: L('프롬프트 복사', 'Copy prompt'),
   copyRefine: L('다듬기 지시문 복사', 'Copy refine instruction'),
   copyExpand: L('살 붙이기 지시문 복사', 'Copy flesh-out instruction'),
-  recommended: L('추천', 'Recommended'),
+  recommended: L('동작 보완', 'Action detail'),
   expandRecommendHelp: L(
-    '이 용도는 동작과 연출이 많아서 살 붙이기를 거치면 결과가 좋아지는 경우가 많아요. 테스트에서 동료 의상, 소품, 구간별 카메라가 더 정확히 나왔어요.',
-    'For this kind of video, the flesh-out step usually helps: in testing it got coworker outfits, props and per-beat camera right more often.',
+    '행동·구도·소리를 더 구체화할 때 살 붙이기를 써 보세요. 장면이 분명하면 바로 복사해도 돼요.',
+    'Use flesh-out for action, framing or sound details. If the scene is clear, copy the prompt directly.',
   ),
   copied: L('복사했어요', 'Copied'),
   copiedPrompt: L('프롬프트를 복사했어요.', 'Prompt copied.'),
@@ -74,8 +74,8 @@ export const UI = {
   manualCopy: L('직접 복사할 내용', 'Text to copy by hand'),
   promptText: L('생성된 프롬프트', 'Generated prompt'),
   refineHelp: L(
-    '지시문을 ChatGPT, Claude, Gemini 같은 챗봇에 붙여 넣으세요. 다듬기는 문장을 그대로 두고 연결만 매끄럽게 하고, 살 붙이기는 구간마다 동작, 카메라, 소리 디테일을 채워요.',
-    'Paste an instruction into ChatGPT, Claude, Gemini or similar. Refine keeps your wording and smooths it; flesh-out adds per-beat action, camera and sound detail.',
+    '지시문은 사용 중인 챗봇에 붙여 넣으세요. 다듬기는 문장을 연결하고, 살 붙이기는 선택한 소리와 참조를 유지하며 필요한 행동·구도·소리 등을 구체화해요.',
+    'Paste the instruction into your chatbot. Refine smooths transitions. Flesh-out clarifies action, framing and sound where compatible with the settings and references.',
   ),
   attachTitle: L('Muse에서 종류별로 이 순서대로 첨부하세요', 'Attach in Muse in this order, per kind'),
   charCount: L('글자 수', 'Characters'),
@@ -85,9 +85,10 @@ export const UI = {
   outputMode: L('출력 길이', 'Output length'),
   concise: L('간결', 'Concise'),
   detailed: L('상세', 'Detailed'),
+  removeTagsFirst: L('참조 대상이 바뀝니다. 설명에서 다음 태그를 먼저 지운 뒤 번호를 확인해 다시 입력하세요.', 'This would change a reference. Remove these tags from the description first, then reinsert them with the new numbers.'),
   conciseHelp: L(
-    '카메라, 날씨·조명·분위기, 색감·질감, 연기 톤·말투·대사 언어, 사실감 문장, 참조 목록을 빼고 짧게 써요. 직접 쓴 글(상황, 보충 설명, 동작, 표정, 대사, 감정, 목소리 설명, 화면 속 문구, 소리, 제외 항목)은 그대로 들어가요. 토킹헤드처럼 연기가 중요할 때 좋아요.',
-    'Leaves out camera, weather, light and mood, color and texture, acting tone, delivery and spoken language, realism lines and the reference list. Everything you typed stays: situation, notes, actions, expressions, lines, emotion, voice description, on-screen text, sound and exclusions. Good when performance matters most.',
+    '상황·동작·화면 문구와 생성할 대사의 언어·말투를 유지해요. 별도 카메라 설명, 조명·색감, 연기 톤, 사실감과 끝의 참조 목록을 생략해요. 무음에서는 대사가 빠지고 원본 사운드트랙에서는 대사를 타이밍 표시로만 남겨요.',
+    'Keeps the situation, actions, on-screen text and spoken delivery and language. Omits the camera block, lighting, color, acting tone, realism and final reference list. Silent video omits lines. With an unchanged soundtrack, lines are timing cues only.',
   ),
 
   // format
@@ -117,8 +118,8 @@ export const UI = {
   note: L('보충 설명 (선택)', 'Extra detail (optional)'),
   notePlaceholder: L('이미지에 없는 부분. 예: 오늘은 빨간 모자를 씀', 'What the image doesn’t show, e.g. wearing a red cap today'),
   refTipProduct: L(
-    '제품 이름과 설명은 사진 속 제품 그대로 쓰세요. 예: 사진이 립밤이면 "the lip balm". 글로 쓴 묘사가 이미지보다 강하게 반영돼요. 사진은 제품 하나만, 단색 배경에서, 뚜껑이나 구성품을 따로 놓지 않은 것이 좋아요.',
-    'Name and describe the product exactly as it is in the photo, e.g. "the lip balm" for a balm. Written descriptions outweigh the image. Use a photo of one product on a plain background, with no separate caps or parts.',
+    '제품 이름과 설명은 사진 속 제품 그대로 쓰세요. 예: 사진이 립밤이면 "the lip balm". 사진은 제품 하나만, 단색 배경에서, 뚜껑이나 구성품을 따로 놓지 않은 것이 좋아요.',
+    'Name and describe the product exactly as it is in the photo, e.g. "the lip balm" for a balm. Use a photo of one product on a plain background, with no separate caps or parts.',
   ),
   refTipCharacter: L(
     '보충 설명은 이미지에 없는 것만 쓰세요. 머리 모양이나 옷처럼 사진에 보이는 것을 다르게 쓰면 얼굴 일관성이 흔들릴 수 있어요. 실존 인물 사진은 생성이 거절되거나 초상권 문제가 생길 수 있어요.',
@@ -149,7 +150,7 @@ export const UI = {
   color: L('색감', 'Color'),
   texture: L('화면 질감', 'Texture'),
   // timeline
-  timelineHelp: L('구간마다 동작, 표정, 대사를 적어요. 앞 구간이 끝난 자세가 다음 구간의 시작 자세예요.', 'Write the action, expression and line for each beat. Each beat starts where the last one ended.'),
+  timelineHelp: L('아래 예시는 바꿔 써도 돼요. 필요한 동작, 표정, 대사만 적고 이어지는 구간은 끝 자세와 시작 자세를 맞춰요.', 'Use the hints as ideas. Add only the actions, expressions or lines you need. Match poses across continuous action.'),
   start: L('시작', 'Start'),
   end: L('끝', 'End'),
   action: L('동작', 'Action'),
