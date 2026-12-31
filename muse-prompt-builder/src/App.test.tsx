@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 
 // jsdom reports navigator.language "en-US", so the UI starts in English.
+// It has no layout either, so scrolling is a no-op.
+Element.prototype.scrollIntoView = function () {}
+
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
@@ -17,6 +20,8 @@ function setup() {
 }
 
 const promptText = () => document.querySelector('pre.prompt')?.textContent ?? ''
+/** A button inside the preview panel (the mobile bar repeats "Copy prompt"). */
+const previewButton = (name: string | RegExp) => within(screen.getByRole('complementary', { name: 'Prompt preview' })).getByRole('button', { name })
 
 async function openGroup(user: ReturnType<typeof userEvent.setup>, title: string) {
   const step = ['Basics', 'Situation'].includes(title) ? 'Basics'
@@ -119,9 +124,9 @@ describe('App', () => {
   it('copies exactly the previewed prompt', async () => {
     const user = setup()
     await user.click(screen.getByRole('button', { name: /^Product ad/ }))
-    await user.click(screen.getByRole('button', { name: 'Copy prompt' }))
+    await user.click(previewButton('Copy prompt'))
     expect(await navigator.clipboard.readText()).toBe(promptText())
-    expect(screen.getByRole('button', { name: /Copied/ })).toBeTruthy()
+    expect(previewButton(/Copied/)).toBeTruthy()
   })
 
   it('does not claim success when copying fails', async () => {
@@ -129,7 +134,212 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: /^Product ad/ }))
     vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new DOMException('denied', 'NotAllowedError'))
     document.execCommand = vi.fn(() => false)
-    await user.click(screen.getByRole('button', { name: 'Copy prompt' }))
+    await user.click(previewButton('Copy prompt'))
     expect(screen.queryByRole('button', { name: /Copied/ })).toBeNull()
+  })
+})
+
+describe('accessibility', () => {
+  it('keeps <html lang> and the title in step with the UI language', async () => {
+    const user = setup()
+    expect(document.documentElement.lang).toBe('en')
+    expect(document.title).toBe('Muse Video 2 Prompt Builder')
+    await user.click(screen.getByRole('radio', { name: '한국어' }))
+    expect(document.documentElement.lang).toBe('ko')
+    expect(document.title).toBe('Muse Video 2 프롬프트 빌더')
+    expect(screen.getByRole('radiogroup', { name: '화면 언어' })).toBeTruthy()
+  })
+
+  it('marks the English prompt as English and names it', async () => {
+    const user = setup()
+    await user.click(screen.getByRole('radio', { name: '한국어' }))
+    await user.click(screen.getByRole('button', { name: /^애니 MV/ }))
+    const pre = document.querySelector('pre.prompt')!
+    expect(pre.getAttribute('lang')).toBe('en')
+    expect(pre.getAttribute('aria-label')).toBe('생성된 프롬프트')
+  })
+
+  it('moves through a radio group with arrow keys and one Tab stop', async () => {
+    const user = setup()
+    await user.click(screen.getByRole('button', { name: /^UGC talking head/ }))
+    const group = screen.getByRole('radiogroup', { name: 'Output length' })
+    const radios = within(group).getAllByRole('radio')
+    expect(radios.map((r) => r.tabIndex)).toEqual([0, -1])
+    radios[0].focus()
+    await user.keyboard('{ArrowRight}')
+    expect(radios[1].getAttribute('aria-checked')).toBe('true')
+    expect(document.activeElement).toBe(radios[1])
+    expect(promptText()).toContain('Camera:')
+    await user.keyboard('{Home}')
+    expect(radios[0].getAttribute('aria-checked')).toBe('true')
+    await user.tab()
+    expect(group.contains(document.activeElement)).toBe(false)
+  })
+
+  it('names every remove button after its item and keeps focus in the list', async () => {
+    const user = setup()
+    await user.click(screen.getByRole('button', { name: /^Dance \/ trend/ }))
+    const timeline = await openGroup(user, 'Timeline')
+    const names = screen.getAllByRole('button', { name: /^Remove/ }).map((b) => b.getAttribute('aria-label'))
+    expect(new Set(names).size).toBe(names.length)
+    expect(names).toContain('Remove beat 2')
+    await user.click(timeline.getByRole('button', { name: 'Remove beat 2' }))
+    // The beat that took its place (5–8 s) now has focus on its first field.
+    expect((document.activeElement as HTMLInputElement).value).toBe('5')
+    expect(document.activeElement?.closest('li')).toBe(timeline.getAllByRole('listitem')[1])
+  })
+
+  it('focuses a new reference, and the add button once the last one is removed', async () => {
+    const user = setup()
+    await user.click(screen.getByRole('button', { name: /Start from a blank form/ }))
+    const refs = await openGroup(user, 'Reference images')
+    await user.click(refs.getByRole('button', { name: /Add reference/ }))
+    expect(document.activeElement).toBe(refs.getByLabelText('Role'))
+    await user.click(refs.getByRole('button', { name: 'Remove @Image1' }))
+    expect(document.activeElement).toBe(refs.getByRole('button', { name: /Add reference/ }))
+  })
+
+  it('announces a copy, and on failure offers the text selected for copying by hand', async () => {
+    const user = setup()
+    await user.click(screen.getByRole('button', { name: /^Product ad/ }))
+    await user.click(previewButton('Copy prompt'))
+    expect(screen.getByRole('status').textContent).toBe('Prompt copied.')
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new DOMException('denied', 'NotAllowedError'))
+    document.execCommand = vi.fn(() => false)
+    await user.click(previewButton('Copy refine instruction'))
+    expect(screen.getByRole('status').textContent).toMatch(/^Couldn’t copy/)
+    const box = screen.getByRole('textbox', { name: 'Text to copy by hand' }) as HTMLTextAreaElement
+    expect(box.value).toContain(promptText())
+    expect(box.value).toContain('You are helping polish a prompt')
+    expect(document.activeElement).toBe(box)
+    expect([box.selectionStart, box.selectionEnd]).toEqual([0, box.value.length])
+  })
+})
+
+describe('mobile flow and focus', () => {
+  it('moves focus into the form after a preset pick, and back to the picker heading', async () => {
+    const user = setup()
+    await user.tab() // language switch: one stop, on the selected "English"
+    await user.tab() // first preset card
+    expect(document.activeElement?.textContent).toMatch(/^UGC talking head/)
+    await user.keyboard('{Enter}')
+    expect(document.activeElement?.tagName).toBe('SUMMARY')
+    expect(document.activeElement?.textContent).toBe('Basics')
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    await user.click(screen.getByRole('button', { name: 'Change preset' }))
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'What are you making?' }))
+  })
+
+  it('reaches the copy button three Tab presses after the skip link', async () => {
+    const user = setup()
+    await user.click(screen.getByRole('button', { name: /^UGC talking head/ }))
+    const skip = screen.getByRole('link', { name: 'Skip to the preview' })
+    skip.focus()
+    await user.keyboard('{Enter}')
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Prompt preview' }))
+    await user.tab() // output length (one stop)
+    await user.tab() // the prompt text
+    await user.tab()
+    expect(document.activeElement).toBe(previewButton('Copy prompt'))
+    expect(window.location.hash).toBe('')
+  })
+
+  it('offers preview and copy from the bottom bar until the preview buttons are on screen', async () => {
+    let report: (visible: boolean) => void = () => {}
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(cb: (entries: { isIntersecting: boolean }[]) => void) {
+          report = (visible) => cb([{ isIntersecting: visible }])
+        }
+        observe() {}
+        disconnect() {}
+      },
+    )
+    const user = setup()
+    await user.click(screen.getByRole('button', { name: /^Dance \/ trend/ }))
+    const bar = document.querySelector<HTMLElement>('.mobile-bar')!
+    expect(bar.hidden).toBe(false)
+    expect(within(bar).getByRole('button', { name: /View preview/ }).textContent).toMatch(/Things to check \d/)
+    await user.click(within(bar).getByRole('button', { name: 'Copy prompt' }))
+    expect(await navigator.clipboard.readText()).toBe(promptText())
+    await user.click(within(bar).getByRole('button', { name: /View preview/ }))
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Prompt preview' }))
+    act(() => report(true))
+    expect(bar.hidden).toBe(true)
+    act(() => report(false))
+    expect(bar.hidden).toBe(false)
+    vi.unstubAllGlobals()
+  })
+})
+
+describe('edit safety', () => {
+  const leaving = () => {
+    const event = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(event)
+    return event.defaultPrevented
+  }
+
+  it('asks before leaving only while there is unsaved input', async () => {
+    const user = setup()
+    expect(leaving()).toBe(false)
+    await user.click(screen.getByRole('button', { name: /^Cinematic acting/ }))
+    expect(leaving()).toBe(false) // untouched preset
+    await user.type((await openGroup(user, 'Situation')).getByLabelText('What moment is this?'), 'A clerk recognises his brother')
+    expect(leaving()).toBe(true)
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    await user.click(screen.getByRole('button', { name: 'Change preset' }))
+    expect(leaving()).toBe(false)
+  })
+
+  it('reorders references, which renumbers their tags', async () => {
+    const user = setup()
+    await user.click(screen.getByRole('button', { name: /Start from a blank form/ }))
+    const refs = await openGroup(user, 'Reference images')
+    for (const name of ['Mina', 'the lip oil']) {
+      await user.click(refs.getByRole('button', { name: /Add reference/ }))
+      await user.type(refs.getAllByLabelText('Name').at(-1)!, name)
+    }
+    await user.selectOptions(refs.getAllByLabelText('Role')[1], 'product')
+    expect((refs.getByRole('button', { name: 'Move @Image1 up' }) as HTMLButtonElement).disabled).toBe(true)
+    await user.click(refs.getByRole('button', { name: 'Move @Image1 down' }))
+    expect(refs.getAllByLabelText('Name').map((i) => (i as HTMLInputElement).value)).toEqual(['the lip oil', 'Mina'])
+    expect(promptText()).toContain('Keep the lip oil from @Image1 exactly as shown')
+    expect(promptText()).toContain('Keep Mina from @Image2 exactly as shown')
+    // Focus follows the moved card; at the bottom only "up" is left.
+    expect(document.activeElement).toBe(refs.getByRole('button', { name: 'Move @Image2 up' }))
+  })
+
+  it('moves beat content between time slots and keeps the times', async () => {
+    const user = setup()
+    await user.click(screen.getByRole('button', { name: /^UGC talking head/ }))
+    const timeline = await openGroup(user, 'Timeline')
+    await user.type(timeline.getAllByLabelText('Action')[0], 'She waves')
+    await user.click(timeline.getByRole('button', { name: 'Move beat 1 content down' }))
+    const actions = timeline.getAllByLabelText('Action').map((a) => (a as HTMLTextAreaElement).value)
+    expect(actions).toEqual(['', 'She waves', ''])
+    expect(promptText()).toContain('2–7s: She waves.')
+    expect(timeline.getAllByLabelText('Start').map((i) => (i as HTMLInputElement).value)).toEqual(['0', '2', '7'])
+    expect(document.activeElement).toBe(timeline.getByRole('button', { name: 'Move beat 2 content down' }))
+  })
+
+  it('drops preset hints when re-splitting changes the number of beats', async () => {
+    const user = setup()
+    await user.click(screen.getByRole('button', { name: /^UGC talking head/ }))
+    await openGroup(user, 'Timeline')
+    expect(document.querySelectorAll('.hint')).toHaveLength(3)
+    const split = async (seconds: number) => {
+      const length = (await openGroup(user, 'Basics')).getByLabelText('Length (s)')
+      await user.clear(length)
+      await user.type(length, String(seconds) + '{Enter}')
+      const timeline = await openGroup(user, 'Timeline')
+      await user.click(timeline.getByRole('button', { name: 'Re-split to length' }))
+      return timeline
+    }
+    await split(9)
+    expect(document.querySelectorAll('.hint')).toHaveLength(3)
+    const timeline = await split(30)
+    expect(timeline.getAllByLabelText('Start')).toHaveLength(6)
+    expect(document.querySelectorAll('.hint')).toHaveLength(0)
   })
 })
