@@ -434,6 +434,8 @@
 }
 .card-head {
   display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
   justify-content: space-between;
   align-items: center;
   color: var(--text);
