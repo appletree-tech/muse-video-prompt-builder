@@ -9,7 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
-    "gen:docs": "GEN_DOCS=1 vitest run",
+    "gen:docs": "node scripts/generate-docs.mjs",
     "gen:kit": "npm run gen:docs"
   },
   "engines": {
