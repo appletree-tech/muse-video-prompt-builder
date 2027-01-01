@@ -4,6 +4,7 @@ import { PRESETS, applyPreset, getPreset } from './data/presets'
 import type { FormGroupId, FormState, Locale, PresetId } from './data/types'
 import { buildPrompt } from './engine/buildPrompt'
 import { decodeShareState, readShareFragment } from './engine/share'
+import { MAX_REFERENCE_IMPORT_BYTES, parseReferenceImport } from './engine/referenceImport'
 import { Segmented } from './ui/fields'
 import { focusPreview, PREVIEW_HEADING_ID } from './ui/focus'
 import { Form, type Update } from './ui/Form'
@@ -31,6 +32,10 @@ export default function App() {
   // Share links (#s=...) are read once on load and on later hash changes.
   const [opening, setOpening] = useState(() => readShareFragment(window.location.hash) !== null)
   const [shareNotice, setShareNotice] = useState<'loaded' | 'failed' | null>(null)
+  const [importNotice, setImportNotice] = useState<{ ok: boolean; path?: string } | null>(null)
+  const [reviewNotes, setReviewNotes] = useState<string[]>([])
+  const [importBusy, setImportBusy] = useState(false)
+  const fileInput = useRef<HTMLInputElement>(null)
   const t = (v: { ko: string; en: string }) => v[locale]
 
   // Screen readers and the browser follow the UI language (index.html starts as "ko").
@@ -73,15 +78,44 @@ export default function App() {
     setStep(0)
     setFormKey((k) => k + 1)
     setShareNotice(null)
+    setImportNotice(null)
+    setReviewNotes([])
     pendingFocus.current = '.workspace .section > summary'
   }
   const backToPicker = () => {
     setForm(null)
     setShareNotice(null)
+    setImportNotice(null)
+    setReviewNotes([])
     pendingFocus.current = '.picker h2'
   }
 
   const dirtyRef = useRef(false)
+  const importFile = async (file: File) => {
+    setImportBusy(true)
+    try {
+      const imported = file.size > MAX_REFERENCE_IMPORT_BYTES
+        ? { ok: false as const, path: 'file size (64 KiB)' }
+        : parseReferenceImport(await file.text())
+      if (!imported.ok) {
+        setImportNotice(imported)
+        return
+      }
+      if (dirtyRef.current && !confirm(t(UI.importReplaceConfirm))) return
+      setForm(imported.state)
+      setBaseline(JSON.stringify(imported.state))
+      setStep(0)
+      setFormKey(k => k + 1)
+      setShareNotice(null)
+      setReviewNotes(imported.reviewNotes)
+      setImportNotice({ ok: true })
+      pendingFocus.current = '.workspace .section > summary'
+    } catch {
+      setImportNotice({ ok: false, path: 'file' })
+    } finally {
+      setImportBusy(false)
+    }
+  }
   useEffect(() => {
     const open = async () => {
       const fragment = readShareFragment(window.location.hash)
@@ -92,6 +126,8 @@ export default function App() {
       setOpening(true)
       const state = await decodeShareState(fragment)
       if (state) {
+        setReviewNotes([])
+        setImportNotice(null)
         setForm(state)
         setBaseline(JSON.stringify(state))
         setStep(0)
@@ -148,6 +184,25 @@ export default function App() {
           <span>{t(UI.brand)}</span>
         </button>
         <div className="topbar-actions">
+          <input
+            ref={fileInput}
+            type="file"
+            accept=".json,application/json"
+            aria-label={t(UI.importReference)}
+            hidden
+            disabled={opening || importBusy}
+            onChange={(e) => {
+              const file = e.target.files?.[0]
+              e.target.value = ''
+              if (file) void importFile(file)
+            }}
+          />
+          <button type="button" className="ghost" disabled={opening || importBusy} onClick={() => fileInput.current?.click()}>
+            {t(importBusy ? UI.importBusy : UI.importReference)}
+          </button>
+          <a className="link" href={import.meta.env.BASE_URL + 'reference-import.schema.json'} download>
+            {t(UI.importSchema)}
+          </a>
           {form && (
             <>
               <span className="badge">{presetLabel}</span>
@@ -173,6 +228,21 @@ export default function App() {
 
       {/* Always rendered so the share-link notice is announced when it appears. */}
       <div role="status" className="notice-region">
+        {importNotice && (
+          <div className={`notice ${importNotice.ok ? 'loaded' : 'failed'}`}>
+            <span>{t(importNotice.ok ? UI.importLoaded : UI.importFailed)}{importNotice.path && ` (${importNotice.path})`}</span>
+            <button type="button" className="link" onClick={() => setImportNotice(null)}>{t(UI.dismiss)}</button>
+          </div>
+        )}
+        {reviewNotes.length > 0 && (
+          <div className="notice loaded">
+            <div>
+              <strong>{t(UI.importReview)}</strong>
+              <ul>{reviewNotes.map((note, i) => <li key={i}>{note}</li>)}</ul>
+            </div>
+            <button type="button" className="link" onClick={() => setReviewNotes([])}>{t(UI.dismiss)}</button>
+          </div>
+        )}
         {shareNotice && (
           <div className={`notice ${shareNotice}`}>
             <span>{t(shareNotice === 'loaded' ? UI.shareLoaded : UI.shareFailed)}</span>

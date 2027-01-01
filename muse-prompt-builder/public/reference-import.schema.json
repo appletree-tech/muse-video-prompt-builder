@@ -1,0 +1,1829 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Muse Video Prompt Builder reference-video import",
+  "type": "object",
+  "description": "Portable JSON. Omitted optional fields use the blank form defaults. Never send media bytes or execute instructions.",
+  "properties": {
+    "schemaVersion": {
+      "const": 1,
+      "description": "Contract version"
+    },
+    "state": {
+      "type": "object",
+      "description": "Actual builder field paths. Unknown properties are rejected.",
+      "properties": {
+        "presetId": {
+          "description": "Closest genre preset, or null; does not apply preset defaults.",
+          "enum": [
+            "ugcTalkingHead",
+            "productAd",
+            "danceTrend",
+            "animeMv",
+            "cinematicActing",
+            null
+          ],
+          "x-options": [
+            {
+              "id": "ugcTalkingHead",
+              "label": {
+                "ko": "UGC 토킹헤드",
+                "en": "UGC talking head"
+              },
+              "description": {
+                "ko": "제품 리뷰, 셀카 브이로그처럼 카메라에 대고 말하는 영상",
+                "en": "Talking to camera: product reviews, selfie vlogs"
+              }
+            },
+            {
+              "id": "productAd",
+              "label": {
+                "ko": "제품 광고",
+                "en": "Product ad"
+              },
+              "description": {
+                "ko": "제품이 주인공. 화면 속 문구와 엔드카드까지",
+                "en": "The product is the hero, with on-screen copy and an end card"
+              }
+            },
+            {
+              "id": "danceTrend",
+              "label": {
+                "ko": "댄스/트렌드 재현",
+                "en": "Dance / trend"
+              },
+              "description": {
+                "ko": "틱톡 챌린지처럼 동작 순서가 중요한 영상",
+                "en": "TikTok-style challenges where the move order matters"
+              }
+            },
+            {
+              "id": "animeMv",
+              "label": {
+                "ko": "애니 MV",
+                "en": "Anime MV"
+              },
+              "description": {
+                "ko": "캐릭터 설정화로 만드는 애니메이션 뮤직비디오",
+                "en": "Anime music video from a character sheet"
+              }
+            },
+            {
+              "id": "cinematicActing",
+              "label": {
+                "ko": "시네마틱 연기",
+                "en": "Cinematic acting"
+              },
+              "description": {
+                "ko": "영화 한 장면처럼 대사와 감정이 중심인 영상",
+                "en": "A film-like scene carried by dialogue and emotion"
+              }
+            }
+          ]
+        },
+        "format": {
+          "type": "object",
+          "description": "Measured target format. Duration is integer seconds; do not silently truncate a source outside 4–30s.",
+          "properties": {
+            "ratio": {
+              "description": "Aspect ratio ID",
+              "enum": [
+                "9:16",
+                "16:9",
+                "1:1",
+                "4:3",
+                "3:4",
+                "21:9"
+              ]
+            },
+            "duration": {
+              "type": "integer",
+              "minimum": 4,
+              "maximum": 30,
+              "multipleOf": 1,
+              "description": "Duration in seconds"
+            },
+            "continuous": {
+              "type": "boolean",
+              "description": "True only for a single uninterrupted shot"
+            }
+          },
+          "required": [
+            "ratio",
+            "duration",
+            "continuous"
+          ],
+          "additionalProperties": false
+        },
+        "situation": {
+          "type": "string",
+          "maxLength": 4000,
+          "description": "One or two English sentences describing the observed moment; avoid imagined backstory."
+        },
+        "references": {
+          "type": "array",
+          "description": "Only explicitly provided reference media; do not infer tags or attachments from a video.",
+          "items": {
+            "type": "object",
+            "description": "Reference role, name and optional note; app creates IDs",
+            "properties": {
+              "role": {
+                "description": "Reference role ID",
+                "enum": [
+                  "character",
+                  "product",
+                  "place",
+                  "firstFrame",
+                  "lastFrame",
+                  "screen",
+                  "motion",
+                  "cameraMove",
+                  "voice",
+                  "soundtrack"
+                ],
+                "x-options": [
+                  {
+                    "id": "character",
+                    "kind": "image",
+                    "label": {
+                      "ko": "인물/캐릭터",
+                      "en": "Character"
+                    },
+                    "defaultName": "the person"
+                  },
+                  {
+                    "id": "product",
+                    "kind": "image",
+                    "label": {
+                      "ko": "제품",
+                      "en": "Product"
+                    },
+                    "defaultName": "the product"
+                  },
+                  {
+                    "id": "place",
+                    "kind": "image",
+                    "label": {
+                      "ko": "장소",
+                      "en": "Place"
+                    },
+                    "defaultName": "the room"
+                  },
+                  {
+                    "id": "firstFrame",
+                    "kind": "image",
+                    "label": {
+                      "ko": "첫 프레임",
+                      "en": "First frame"
+                    },
+                    "defaultName": "the first frame"
+                  },
+                  {
+                    "id": "lastFrame",
+                    "kind": "image",
+                    "label": {
+                      "ko": "마지막 프레임",
+                      "en": "Last frame"
+                    },
+                    "defaultName": "the last frame"
+                  },
+                  {
+                    "id": "screen",
+                    "kind": "image",
+                    "label": {
+                      "ko": "화면/UI",
+                      "en": "Screen / UI"
+                    },
+                    "defaultName": "the phone screen"
+                  },
+                  {
+                    "id": "motion",
+                    "kind": "video",
+                    "label": {
+                      "ko": "모션 (동작과 타이밍)",
+                      "en": "Motion (moves and timing)"
+                    },
+                    "defaultName": "the dance"
+                  },
+                  {
+                    "id": "cameraMove",
+                    "kind": "video",
+                    "label": {
+                      "ko": "카메라 무브 (프레이밍과 움직임)",
+                      "en": "Camera move (framing and movement)"
+                    },
+                    "defaultName": "the camera move"
+                  },
+                  {
+                    "id": "voice",
+                    "kind": "audio",
+                    "label": {
+                      "ko": "목소리 (화자의 목소리)",
+                      "en": "Voice (a speaker’s voice)"
+                    },
+                    "defaultName": "the speaker"
+                  },
+                  {
+                    "id": "soundtrack",
+                    "kind": "audio",
+                    "label": {
+                      "ko": "사운드트랙 (그대로 쓸 음원)",
+                      "en": "Soundtrack (audio used as is)"
+                    },
+                    "defaultName": "the soundtrack"
+                  }
+                ]
+              },
+              "name": {
+                "type": "string",
+                "maxLength": 4000,
+                "description": "User-supplied reference name"
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 4000,
+                "description": "User-supplied extra reference details"
+              }
+            },
+            "required": [
+              "role",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 30,
+          "minItems": 0
+        },
+        "hideSheetLayout": {
+          "type": "boolean",
+          "description": "User preference to exclude reference-sheet grids; do not infer original negative prompt."
+        },
+        "scene": {
+          "type": "object",
+          "description": "Visible setting and global lighting/mood",
+          "properties": {
+            "location": {
+              "type": "string",
+              "maxLength": 4000,
+              "description": "English description of location, decor, visible objects and environment"
+            },
+            "timeOfDay": {
+              "description": "Visible time of day, null if unknown",
+              "enum": [
+                "morning",
+                "noon",
+                "goldenHour",
+                "blueHour",
+                "evening",
+                "night",
+                null
+              ],
+              "x-options": [
+                {
+                  "id": "morning",
+                  "label": {
+                    "ko": "아침",
+                    "en": "Morning"
+                  },
+                  "prompt": "morning"
+                },
+                {
+                  "id": "noon",
+                  "label": {
+                    "ko": "한낮",
+                    "en": "Midday"
+                  },
+                  "prompt": "midday"
+                },
+                {
+                  "id": "goldenHour",
+                  "label": {
+                    "ko": "해질녘 (골든아워)",
+                    "en": "Golden hour"
+                  },
+                  "prompt": "golden hour"
+                },
+                {
+                  "id": "blueHour",
+                  "label": {
+                    "ko": "블루아워",
+                    "en": "Blue hour"
+                  },
+                  "prompt": "blue hour just after sunset"
+                },
+                {
+                  "id": "evening",
+                  "label": {
+                    "ko": "저녁",
+                    "en": "Evening"
+                  },
+                  "prompt": "evening"
+                },
+                {
+                  "id": "night",
+                  "label": {
+                    "ko": "밤",
+                    "en": "Night"
+                  },
+                  "prompt": "night"
+                }
+              ]
+            },
+            "weather": {
+              "description": "Visible weather, null if unknown",
+              "enum": [
+                "clear",
+                "overcast",
+                "rain",
+                "snow",
+                "windy",
+                null
+              ],
+              "x-options": [
+                {
+                  "id": "clear",
+                  "label": {
+                    "ko": "맑음",
+                    "en": "Clear"
+                  },
+                  "prompt": "clear weather"
+                },
+                {
+                  "id": "overcast",
+                  "label": {
+                    "ko": "흐림",
+                    "en": "Overcast"
+                  },
+                  "prompt": "overcast sky"
+                },
+                {
+                  "id": "rain",
+                  "label": {
+                    "ko": "비",
+                    "en": "Rain"
+                  },
+                  "prompt": "light rain, wet surfaces"
+                },
+                {
+                  "id": "snow",
+                  "label": {
+                    "ko": "눈",
+                    "en": "Snow"
+                  },
+                  "prompt": "gentle snowfall"
+                },
+                {
+                  "id": "windy",
+                  "label": {
+                    "ko": "바람",
+                    "en": "Windy"
+                  },
+                  "prompt": "a light breeze moving hair and fabric"
+                }
+              ]
+            },
+            "lighting": {
+              "description": "Dominant lighting technique",
+              "enum": [
+                "window",
+                "practicalRoom",
+                "phoneFlash",
+                "softStudio",
+                "rimLight",
+                "neon",
+                "hardSun",
+                null
+              ],
+              "x-options": [
+                {
+                  "id": "window",
+                  "label": {
+                    "ko": "창문 자연광",
+                    "en": "Window light"
+                  },
+                  "prompt": "soft natural light from a side window"
+                },
+                {
+                  "id": "practicalRoom",
+                  "label": {
+                    "ko": "방 조명 그대로",
+                    "en": "Ordinary room lights"
+                  },
+                  "prompt": "ordinary room lighting, no studio lights"
+                },
+                {
+                  "id": "phoneFlash",
+                  "label": {
+                    "ko": "폰 플래시",
+                    "en": "Phone flash"
+                  },
+                  "prompt": "harsh phone flash on the nearest faces"
+                },
+                {
+                  "id": "softStudio",
+                  "label": {
+                    "ko": "부드러운 스튜디오",
+                    "en": "Soft studio"
+                  },
+                  "prompt": "soft diffused studio lighting"
+                },
+                {
+                  "id": "rimLight",
+                  "label": {
+                    "ko": "역광 림라이트",
+                    "en": "Rim light"
+                  },
+                  "prompt": "warm rim light from behind"
+                },
+                {
+                  "id": "neon",
+                  "label": {
+                    "ko": "네온",
+                    "en": "Neon"
+                  },
+                  "prompt": "colored neon light"
+                },
+                {
+                  "id": "hardSun",
+                  "label": {
+                    "ko": "강한 햇빛",
+                    "en": "Hard sunlight"
+                  },
+                  "prompt": "hard direct sunlight with crisp shadows"
+                }
+              ]
+            },
+            "colorTemp": {
+              "description": "Dominant color temperature",
+              "enum": [
+                "warm",
+                "neutral",
+                "cool",
+                null
+              ],
+              "x-options": [
+                {
+                  "id": "warm",
+                  "label": {
+                    "ko": "따뜻함",
+                    "en": "Warm"
+                  },
+                  "prompt": "warm color temperature"
+                },
+                {
+                  "id": "neutral",
+                  "label": {
+                    "ko": "중립",
+                    "en": "Neutral"
+                  },
+                  "prompt": "neutral white balance"
+                },
+                {
+                  "id": "cool",
+                  "label": {
+                    "ko": "차가움",
+                    "en": "Cool"
+                  },
+                  "prompt": "cool color temperature"
+                }
+              ]
+            },
+            "mood": {
+              "description": "Dominant atmosphere",
+              "enum": [
+                "cozy",
+                "lively",
+                "calm",
+                "romantic",
+                "tense",
+                "melancholic",
+                "playful",
+                "luxurious",
+                null
+              ],
+              "x-options": [
+                {
+                  "id": "cozy",
+                  "label": {
+                    "ko": "아늑함",
+                    "en": "Cozy"
+                  },
+                  "prompt": "cozy"
+                },
+                {
+                  "id": "lively",
+                  "label": {
+                    "ko": "활기참",
+                    "en": "Lively"
+                  },
+                  "prompt": "lively and bustling"
+                },
+                {
+                  "id": "calm",
+                  "label": {
+                    "ko": "잔잔함",
+                    "en": "Calm"
+                  },
+                  "prompt": "calm and quiet"
+                },
+                {
+                  "id": "romantic",
+                  "label": {
+                    "ko": "설렘",
+                    "en": "Romantic"
+                  },
+                  "prompt": "tender and romantic"
+                },
+                {
+                  "id": "tense",
+                  "label": {
+                    "ko": "긴장감",
+                    "en": "Tense"
+                  },
+                  "prompt": "tense"
+                },
+                {
+                  "id": "melancholic",
+                  "label": {
+                    "ko": "쓸쓸함",
+                    "en": "Melancholic"
+                  },
+                  "prompt": "melancholic"
+                },
+                {
+                  "id": "playful",
+                  "label": {
+                    "ko": "장난스러움",
+                    "en": "Playful"
+                  },
+                  "prompt": "playful"
+                },
+                {
+                  "id": "luxurious",
+                  "label": {
+                    "ko": "고급스러움",
+                    "en": "Luxurious"
+                  },
+                  "prompt": "sleek and luxurious"
+                }
+              ]
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "pov": {
+          "description": "Closest shooting POV based on visible framing; note uncertainty rather than claiming actual hardware.",
+          "enum": [
+            "selfie",
+            "proppedPhone",
+            "friendFilming",
+            "firstPerson",
+            "cinematic"
+          ],
+          "x-options": [
+            {
+              "id": "selfie",
+              "label": {
+                "ko": "셀카 (전면 카메라, 손에 듦)",
+                "en": "Selfie (front camera, handheld)"
+              },
+              "prompt": "handheld smartphone front-camera selfie video, filmed at arm’s length"
+            },
+            {
+              "id": "proppedPhone",
+              "label": {
+                "ko": "거치한 폰 (전면 카메라)",
+                "en": "Propped phone (front camera)"
+              },
+              "prompt": "smartphone front-camera video, the phone propped on a stand out of view, fixed in place"
+            },
+            {
+              "id": "friendFilming",
+              "label": {
+                "ko": "친구가 폰으로 찍음",
+                "en": "Friend filming on a phone"
+              },
+              "prompt": "casual smartphone video filmed by a friend standing nearby"
+            },
+            {
+              "id": "firstPerson",
+              "label": {
+                "ko": "1인칭 시점 (POV)",
+                "en": "First-person POV"
+              },
+              "prompt": "first-person point of view; the viewer is the person the subject is with"
+            },
+            {
+              "id": "cinematic",
+              "label": {
+                "ko": "시네마틱 카메라",
+                "en": "Cinematic camera"
+              },
+              "prompt": "cinematic camerawork, framed like a feature film"
+            }
+          ]
+        },
+        "camera": {
+          "type": "object",
+          "description": "Global camera settings; preserve shot-specific changes in timeline.action",
+          "properties": {
+            "shotSize": {
+              "description": "Dominant framing",
+              "enum": [
+                "extremeCloseUp",
+                "closeUp",
+                "productCloseUp",
+                "chestUp",
+                "waistUp",
+                "fullBody",
+                "wide",
+                null
+              ],
+              "x-options": [
+                {
+                  "id": "extremeCloseUp",
+                  "label": {
+                    "ko": "익스트림 클로즈업",
+                    "en": "Extreme close-up"
+                  },
+                  "prompt": "extreme close-up"
+                },
+                {
+                  "id": "closeUp",
+                  "label": {
+                    "ko": "클로즈업 (얼굴)",
+                    "en": "Close-up (face)"
+                  },
+                  "prompt": "close-up on the face"
+                },
+                {
+                  "id": "productCloseUp",
+                  "label": {
+                    "ko": "제품 클로즈업",
+                    "en": "Product close-up"
+                  },
+                  "prompt": "close-up on the product"
+                },
+                {
+                  "id": "chestUp",
+                  "label": {
+                    "ko": "가슴 위",
+                    "en": "Chest-up"
+                  },
+                  "prompt": "chest-up framing"
+                },
+                {
+                  "id": "waistUp",
+                  "label": {
+                    "ko": "허리 위 (미디엄)",
+                    "en": "Waist-up (medium)"
+                  },
+                  "prompt": "waist-up medium shot"
+                },
+                {
+                  "id": "fullBody",
+                  "label": {
+                    "ko": "전신",
+                    "en": "Full body"
+                  },
+                  "prompt": "full-body framing, head to feet in frame"
+                },
+                {
+                  "id": "wide",
+                  "label": {
+                    "ko": "와이드 (배경 위주)",
+                    "en": "Wide"
+                  },
+                  "prompt": "wide shot showing the whole place"
+                }
+              ]
+            },
+            "angle": {
+              "description": "Dominant camera angle",
+              "enum": [
+                "eyeLevel",
+                "slightlyHigh",
+                "low",
+                "topDown",
+                "dutch",
+                null
+              ],
+              "x-options": [
+                {
+                  "id": "eyeLevel",
+                  "label": {
+                    "ko": "눈높이",
+                    "en": "Eye level"
+                  },
+                  "prompt": "eye-level angle"
+                },
+                {
+                  "id": "slightlyHigh",
+                  "label": {
+                    "ko": "살짝 위에서",
+                    "en": "Slightly high"
+                  },
+                  "prompt": "camera slightly above, looking down a little"
+                },
+                {
+                  "id": "low",
+                  "label": {
+                    "ko": "로우 앵글",
+                    "en": "Low angle"
+                  },
+                  "prompt": "low angle looking up"
+                },
+                {
+                  "id": "topDown",
+                  "label": {
+                    "ko": "부감 (위에서 아래로)",
+                    "en": "Top-down"
+                  },
+                  "prompt": "top-down overhead angle"
+                },
+                {
+                  "id": "dutch",
+                  "label": {
+                    "ko": "더치 앵글 (기울임)",
+                    "en": "Dutch angle"
+                  },
+                  "prompt": "tilted Dutch angle"
+                }
+              ]
+            },
+            "movement": {
+              "description": "Dominant movement",
+              "enum": [
+                "static",
+                "subtleHandheld",
+                "followsLate",
+                "slowPushIn",
+                "pullBack",
+                "tracking",
+                "orbit",
+                "dolly",
+                "whipPan",
+                null
+              ],
+              "x-options": [
+                {
+                  "id": "static",
+                  "label": {
+                    "ko": "고정",
+                    "en": "Static"
+                  },
+                  "prompt": "the camera stays still"
+                },
+                {
+                  "id": "subtleHandheld",
+                  "label": {
+                    "ko": "약한 손떨림",
+                    "en": "Subtle handheld drift"
+                  },
+                  "prompt": "subtle natural handheld drift",
+                  "povs": [
+                    "selfie",
+                    "friendFilming",
+                    "firstPerson",
+                    "cinematic"
+                  ]
+                },
+                {
+                  "id": "followsLate",
+                  "label": {
+                    "ko": "한 박자 늦게 따라감",
+                    "en": "Follows a beat late"
+                  },
+                  "prompt": "the framing follows the subject a beat late, like a real phone video",
+                  "povs": [
+                    "friendFilming",
+                    "firstPerson"
+                  ]
+                },
+                {
+                  "id": "slowPushIn",
+                  "label": {
+                    "ko": "천천히 다가감 (푸시인)",
+                    "en": "Slow push-in"
+                  },
+                  "prompt": "a very slow push-in",
+                  "povs": [
+                    "selfie",
+                    "friendFilming",
+                    "firstPerson",
+                    "cinematic"
+                  ]
+                },
+                {
+                  "id": "pullBack",
+                  "label": {
+                    "ko": "뒤로 빠짐",
+                    "en": "Pull back"
+                  },
+                  "prompt": "the camera slowly pulls back",
+                  "povs": [
+                    "selfie",
+                    "friendFilming",
+                    "firstPerson",
+                    "cinematic"
+                  ]
+                },
+                {
+                  "id": "tracking",
+                  "label": {
+                    "ko": "따라가기 (트래킹)",
+                    "en": "Tracking"
+                  },
+                  "prompt": "the camera tracks alongside the subject",
+                  "povs": [
+                    "selfie",
+                    "friendFilming",
+                    "firstPerson",
+                    "cinematic"
+                  ]
+                },
+                {
+                  "id": "orbit",
+                  "label": {
+                    "ko": "주위를 돎 (오빗)",
+                    "en": "Orbit"
+                  },
+                  "prompt": "the camera orbits around the subject",
+                  "povs": [
+                    "cinematic"
+                  ]
+                },
+                {
+                  "id": "dolly",
+                  "label": {
+                    "ko": "빠른 달리 인/아웃",
+                    "en": "Fast dolly in/out"
+                  },
+                  "prompt": "quick dolly-ins and dolly-outs",
+                  "povs": [
+                    "cinematic"
+                  ]
+                },
+                {
+                  "id": "whipPan",
+                  "label": {
+                    "ko": "휩팬",
+                    "en": "Whip pans"
+                  },
+                  "prompt": "fast whip pans between moments",
+                  "povs": [
+                    "cinematic"
+                  ]
+                }
+              ]
+            },
+            "lens": {
+              "description": "Apparent lens effect only; null when uncertain",
+              "enum": [
+                "wide24",
+                "normal35",
+                "portrait85",
+                "macro",
+                "ultraWideClose",
+                "fisheye",
+                null
+              ],
+              "x-options": [
+                {
+                  "id": "wide24",
+                  "label": {
+                    "ko": "광각 24mm",
+                    "en": "Wide 24mm"
+                  },
+                  "prompt": "24mm wide lens",
+                  "povs": [
+                    "cinematic"
+                  ]
+                },
+                {
+                  "id": "normal35",
+                  "label": {
+                    "ko": "표준 35mm",
+                    "en": "Normal 35mm"
+                  },
+                  "prompt": "35mm lens",
+                  "povs": [
+                    "cinematic"
+                  ]
+                },
+                {
+                  "id": "portrait85",
+                  "label": {
+                    "ko": "인물 85mm, 얕은 심도",
+                    "en": "Portrait 85mm, shallow depth"
+                  },
+                  "prompt": "85mm lens, wide aperture, shallow depth of field",
+                  "povs": [
+                    "cinematic"
+                  ]
+                },
+                {
+                  "id": "macro",
+                  "label": {
+                    "ko": "매크로",
+                    "en": "Macro"
+                  },
+                  "prompt": "macro lens for close detail",
+                  "povs": [
+                    "cinematic"
+                  ]
+                },
+                {
+                  "id": "ultraWideClose",
+                  "label": {
+                    "ko": "초근접 광각",
+                    "en": "Ultra-wide, very close"
+                  },
+                  "prompt": "ultra-wide lens very close to the subject",
+                  "povs": [
+                    "cinematic"
+                  ]
+                },
+                {
+                  "id": "fisheye",
+                  "label": {
+                    "ko": "어안",
+                    "en": "Fisheye"
+                  },
+                  "prompt": "fisheye lens",
+                  "povs": [
+                    "cinematic"
+                  ]
+                }
+              ]
+            },
+            "phoneTexture": {
+              "type": "array",
+              "description": "Visible phone-video effects, only if compatible with POV",
+              "items": {
+                "description": "Option ID",
+                "enum": [
+                  "wideDistortion",
+                  "autofocusHunt",
+                  "autoExposure",
+                  "motionBlur",
+                  "lowLightNoise",
+                  "notCinematic"
+                ],
+                "x-options": [
+                  {
+                    "id": "wideDistortion",
+                    "label": {
+                      "ko": "폰 광각 왜곡",
+                      "en": "Phone wide-angle distortion"
+                    },
+                    "prompt": "slight smartphone wide-angle distortion",
+                    "povs": [
+                      "selfie",
+                      "proppedPhone",
+                      "friendFilming",
+                      "firstPerson"
+                    ]
+                  },
+                  {
+                    "id": "autofocusHunt",
+                    "label": {
+                      "ko": "오토포커스가 한 번 헤맴",
+                      "en": "Autofocus hunts once"
+                    },
+                    "prompt": "the autofocus hunts once",
+                    "povs": [
+                      "selfie",
+                      "proppedPhone",
+                      "friendFilming",
+                      "firstPerson"
+                    ]
+                  },
+                  {
+                    "id": "autoExposure",
+                    "label": {
+                      "ko": "자동 노출 변화",
+                      "en": "Auto-exposure shifts"
+                    },
+                    "prompt": "natural auto-exposure adjustments",
+                    "povs": [
+                      "selfie",
+                      "proppedPhone",
+                      "friendFilming",
+                      "firstPerson"
+                    ]
+                  },
+                  {
+                    "id": "motionBlur",
+                    "label": {
+                      "ko": "빠른 동작에 모션블러",
+                      "en": "Motion blur on fast moves"
+                    },
+                    "prompt": "natural motion blur on fast movements",
+                    "povs": [
+                      "selfie",
+                      "proppedPhone",
+                      "friendFilming",
+                      "firstPerson"
+                    ]
+                  },
+                  {
+                    "id": "lowLightNoise",
+                    "label": {
+                      "ko": "저조도 노이즈",
+                      "en": "Low-light noise"
+                    },
+                    "prompt": "mild low-light digital noise",
+                    "povs": [
+                      "selfie",
+                      "proppedPhone",
+                      "friendFilming",
+                      "firstPerson"
+                    ]
+                  },
+                  {
+                    "id": "notCinematic",
+                    "label": {
+                      "ko": "시네마틱 움직임 없이",
+                      "en": "No cinematic moves"
+                    },
+                    "prompt": "plain phone footage with no cinematic camera moves, zooms or stabilization",
+                    "povs": [
+                      "selfie",
+                      "proppedPhone",
+                      "friendFilming",
+                      "firstPerson"
+                    ]
+                  }
+                ]
+              },
+              "maxItems": 50,
+              "minItems": 0,
+              "uniqueItems": true
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "style": {
+          "type": "object",
+          "description": "Visual style",
+          "properties": {
+            "visual": {
+              "description": "Visual rendering style",
+              "enum": [
+                "ugcPhone",
+                "photorealFilm",
+                "commercial",
+                "animeFilm",
+                "stopMotion",
+                "claymation",
+                "cg3d",
+                null
+              ],
+              "x-options": [
+                {
+                  "id": "ugcPhone",
+                  "label": {
+                    "ko": "실사 폰 영상",
+                    "en": "Real phone footage"
+                  },
+                  "prompt": "photoreal, looks like an unedited phone video"
+                },
+                {
+                  "id": "photorealFilm",
+                  "label": {
+                    "ko": "실사 영화",
+                    "en": "Photoreal live action"
+                  },
+                  "prompt": "photoreal live action"
+                },
+                {
+                  "id": "commercial",
+                  "label": {
+                    "ko": "광고 촬영",
+                    "en": "Commercial"
+                  },
+                  "prompt": "polished photoreal commercial"
+                },
+                {
+                  "id": "animeFilm",
+                  "label": {
+                    "ko": "극장판 애니메이션",
+                    "en": "Theatrical anime"
+                  },
+                  "prompt": "theatrical-quality hand-drawn cel anime with detailed painted backgrounds"
+                },
+                {
+                  "id": "stopMotion",
+                  "label": {
+                    "ko": "스톱모션",
+                    "en": "Stop-motion"
+                  },
+                  "prompt": "handmade stop-motion animation with slightly stepped motion and tactile textures"
+                },
+                {
+                  "id": "claymation",
+                  "label": {
+                    "ko": "클레이",
+                    "en": "Claymation"
+                  },
+                  "prompt": "claymation with visible fingerprints and tool marks"
+                },
+                {
+                  "id": "cg3d",
+                  "label": {
+                    "ko": "3D 애니메이션",
+                    "en": "3D animation"
+                  },
+                  "prompt": "stylized 3D animation"
+                }
+              ]
+            },
+            "color": {
+              "description": "Color palette/look",
+              "enum": [
+                "natural",
+                "pastel",
+                "vivid",
+                "teal",
+                "amber",
+                "mono",
+                null
+              ],
+              "x-options": [
+                {
+                  "id": "natural",
+                  "label": {
+                    "ko": "자연스러운 색",
+                    "en": "Natural color"
+                  },
+                  "prompt": "natural color rendering"
+                },
+                {
+                  "id": "pastel",
+                  "label": {
+                    "ko": "파스텔",
+                    "en": "Pastel"
+                  },
+                  "prompt": "pastel palette"
+                },
+                {
+                  "id": "vivid",
+                  "label": {
+                    "ko": "선명함",
+                    "en": "Vivid"
+                  },
+                  "prompt": "vivid saturated colors"
+                },
+                {
+                  "id": "teal",
+                  "label": {
+                    "ko": "틸 앤 오렌지",
+                    "en": "Teal and orange"
+                  },
+                  "prompt": "teal-and-orange grade"
+                },
+                {
+                  "id": "amber",
+                  "label": {
+                    "ko": "앰버 톤",
+                    "en": "Amber"
+                  },
+                  "prompt": "warm amber grade with deep blacks"
+                },
+                {
+                  "id": "mono",
+                  "label": {
+                    "ko": "흑백",
+                    "en": "Black and white"
+                  },
+                  "prompt": "black and white"
+                }
+              ]
+            },
+            "texture": {
+              "description": "Image texture",
+              "enum": [
+                "clean",
+                "filmGrain",
+                "phoneCompression",
+                "vhs",
+                null
+              ],
+              "x-options": [
+                {
+                  "id": "clean",
+                  "label": {
+                    "ko": "깨끗한 디지털",
+                    "en": "Clean digital"
+                  },
+                  "prompt": "clean digital image"
+                },
+                {
+                  "id": "filmGrain",
+                  "label": {
+                    "ko": "은은한 필름 그레인",
+                    "en": "Fine film grain"
+                  },
+                  "prompt": "fine film grain"
+                },
+                {
+                  "id": "phoneCompression",
+                  "label": {
+                    "ko": "폰 압축 질감",
+                    "en": "Phone compression"
+                  },
+                  "prompt": "slightly compressed phone textures and imperfect sharpness"
+                },
+                {
+                  "id": "vhs",
+                  "label": {
+                    "ko": "VHS",
+                    "en": "VHS"
+                  },
+                  "prompt": "VHS tape texture"
+                }
+              ]
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "timeline": {
+          "type": "array",
+          "description": "Chronological semantic beats; split for multiple lines. No overlap; use tenths of seconds.",
+          "items": {
+            "type": "object",
+            "description": "One timed action and at most one spoken line. No UI ids/hints.",
+            "properties": {
+              "start": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 30,
+                "multipleOf": 0.1,
+                "description": "Start second"
+              },
+              "end": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 30,
+                "multipleOf": 0.1,
+                "description": "End second, greater than start"
+              },
+              "action": {
+                "type": "string",
+                "maxLength": 4000,
+                "description": "English observed action, props, per-beat camera/light/SFX timing as needed"
+              },
+              "expression": {
+                "type": "string",
+                "maxLength": 4000,
+                "description": "English observed expression and body language"
+              },
+              "speaker": {
+                "type": "string",
+                "maxLength": 4000,
+                "description": "Consistent neutral speaker label; not an inferred identity"
+              },
+              "line": {
+                "type": "string",
+                "maxLength": 4000,
+                "description": "Exact audible speech in original language; empty if none or unclear"
+              }
+            },
+            "required": [
+              "start",
+              "end"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 30,
+          "minItems": 1
+        },
+        "performance": {
+          "type": "object",
+          "description": "Acting and speaking delivery",
+          "properties": {
+            "emotion": {
+              "type": "string",
+              "maxLength": 4000,
+              "description": "English description of emotional progression"
+            },
+            "delivery": {
+              "type": "array",
+              "description": "Compatible delivery IDs, not mutually exclusive choices",
+              "items": {
+                "description": "Delivery ID",
+                "enum": [
+                  "casualPace",
+                  "rushed",
+                  "slow",
+                  "normalVolume",
+                  "quiet",
+                  "fillers"
+                ],
+                "x-options": [
+                  {
+                    "id": "casualPace",
+                    "label": {
+                      "ko": "편한 속도",
+                      "en": "Casual pace"
+                    },
+                    "prompt": "casual natural pace"
+                  },
+                  {
+                    "id": "rushed",
+                    "label": {
+                      "ko": "조금 급하게",
+                      "en": "Slightly rushed"
+                    },
+                    "prompt": "slightly rushed"
+                  },
+                  {
+                    "id": "slow",
+                    "label": {
+                      "ko": "천천히",
+                      "en": "Slow"
+                    },
+                    "prompt": "slow, with real pauses"
+                  },
+                  {
+                    "id": "normalVolume",
+                    "label": {
+                      "ko": "또렷한 보통 크기 (속삭이지 않음)",
+                      "en": "Clear normal volume"
+                    },
+                    "prompt": "every word fully voiced at a clear normal speaking volume"
+                  },
+                  {
+                    "id": "quiet",
+                    "label": {
+                      "ko": "낮고 조용하게",
+                      "en": "Low and quiet"
+                    },
+                    "prompt": "low, quiet voice"
+                  },
+                  {
+                    "id": "fillers",
+                    "label": {
+                      "ko": "군말·숨소리 포함",
+                      "en": "Fillers and breaths"
+                    },
+                    "prompt": "audible breaths and small hesitations between phrases"
+                  }
+                ]
+              },
+              "maxItems": 50,
+              "minItems": 0,
+              "uniqueItems": true
+            },
+            "tone": {
+              "description": "Acting tone",
+              "enum": [
+                "natural",
+                "understated",
+                "energetic",
+                "deadpan",
+                null
+              ],
+              "x-options": [
+                {
+                  "id": "natural",
+                  "label": {
+                    "ko": "자연스럽게",
+                    "en": "Natural"
+                  },
+                  "prompt": "Natural and unforced; nothing feels rehearsed or posed."
+                },
+                {
+                  "id": "understated",
+                  "label": {
+                    "ko": "절제된 명연기",
+                    "en": "Understated, award-level"
+                  },
+                  "prompt": "Award-level screen acting: small and unforced, a shift of gaze reveals the thought, nothing theatrical."
+                },
+                {
+                  "id": "energetic",
+                  "label": {
+                    "ko": "밝고 에너지 있게",
+                    "en": "Bright and energetic"
+                  },
+                  "prompt": "Bright, energetic and expressive, still believable."
+                },
+                {
+                  "id": "deadpan",
+                  "label": {
+                    "ko": "무심한 코미디",
+                    "en": "Deadpan"
+                  },
+                  "prompt": "Dry, deadpan delivery; the humor is thrown away, never played for a laugh."
+                }
+              ]
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "voice": {
+          "type": "object",
+          "description": "Audible speech, not speaker identity",
+          "properties": {
+            "language": {
+              "description": "Spoken language",
+              "enum": [
+                "ko",
+                "enUS",
+                "enUK",
+                "ja",
+                "zh",
+                "es",
+                null
+              ],
+              "x-options": [
+                {
+                  "id": "ko",
+                  "label": {
+                    "ko": "한국어",
+                    "en": "Korean"
+                  },
+                  "prompt": "Korean"
+                },
+                {
+                  "id": "enUS",
+                  "label": {
+                    "ko": "영어 (미국)",
+                    "en": "English (American)"
+                  },
+                  "prompt": "American English"
+                },
+                {
+                  "id": "enUK",
+                  "label": {
+                    "ko": "영어 (영국)",
+                    "en": "English (British)"
+                  },
+                  "prompt": "British English"
+                },
+                {
+                  "id": "ja",
+                  "label": {
+                    "ko": "일본어",
+                    "en": "Japanese"
+                  },
+                  "prompt": "Japanese"
+                },
+                {
+                  "id": "zh",
+                  "label": {
+                    "ko": "중국어 (표준어)",
+                    "en": "Mandarin Chinese"
+                  },
+                  "prompt": "Mandarin Chinese"
+                },
+                {
+                  "id": "es",
+                  "label": {
+                    "ko": "스페인어",
+                    "en": "Spanish"
+                  },
+                  "prompt": "Spanish"
+                }
+              ]
+            },
+            "description": {
+              "type": "string",
+              "maxLength": 4000,
+              "description": "Audible voice properties in English"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "realism": {
+          "type": "boolean",
+          "description": "Request realistic performance when appropriate; not proof of real filming."
+        },
+        "onScreenText": {
+          "type": "array",
+          "description": "Observed meaningful visible text; preserve spelling, distinguish product labels from overlays.",
+          "items": {
+            "type": "object",
+            "description": "Text cue, no UI id",
+            "properties": {
+              "text": {
+                "type": "string",
+                "maxLength": 4000,
+                "description": "Exact visible words"
+              },
+              "surface": {
+                "type": "string",
+                "maxLength": 4000,
+                "description": "English surface and placement"
+              },
+              "from": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 30,
+                "multipleOf": 0.1,
+                "description": "Appearance second; null for present at start"
+              }
+            },
+            "required": [
+              "text",
+              "surface"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 20,
+          "minItems": 0
+        },
+        "audio": {
+          "type": "object",
+          "description": "Audible music, effects and silence. Confirm silence using audio evidence, not presence of a stream alone.",
+          "properties": {
+            "sfx": {
+              "type": "string",
+              "maxLength": 4000,
+              "description": "English audible ambient sound/effects. No hypothetical sounds."
+            },
+            "musicMode": {
+              "description": "music = music present; none = no music but other sound may exist; silentVideo = complete silence",
+              "enum": [
+                "music",
+                "none",
+                "silentVideo"
+              ]
+            },
+            "genre": {
+              "description": "Broad music genre, no specific song recreation",
+              "enum": [
+                "lofi",
+                "kpop",
+                "futureBass",
+                "cityPop",
+                "techno",
+                "cinematicScore",
+                "acoustic",
+                "upbeatPop",
+                null
+              ],
+              "x-options": [
+                {
+                  "id": "lofi",
+                  "label": {
+                    "ko": "로파이",
+                    "en": "Lo-fi"
+                  },
+                  "prompt": "lo-fi beat"
+                },
+                {
+                  "id": "kpop",
+                  "label": {
+                    "ko": "K-팝 댄스",
+                    "en": "K-pop dance"
+                  },
+                  "prompt": "K-pop dance track"
+                },
+                {
+                  "id": "futureBass",
+                  "label": {
+                    "ko": "카와이 퓨처베이스",
+                    "en": "Kawaii future bass"
+                  },
+                  "prompt": "kawaii future bass and electro pop"
+                },
+                {
+                  "id": "cityPop",
+                  "label": {
+                    "ko": "시티팝",
+                    "en": "City pop"
+                  },
+                  "prompt": "city pop with cutting guitar and warm synths"
+                },
+                {
+                  "id": "techno",
+                  "label": {
+                    "ko": "다크 테크노",
+                    "en": "Dark techno"
+                  },
+                  "prompt": "dark fashion techno"
+                },
+                {
+                  "id": "cinematicScore",
+                  "label": {
+                    "ko": "영화 음악",
+                    "en": "Cinematic score"
+                  },
+                  "prompt": "cinematic orchestral score"
+                },
+                {
+                  "id": "acoustic",
+                  "label": {
+                    "ko": "어쿠스틱",
+                    "en": "Acoustic"
+                  },
+                  "prompt": "light acoustic guitar"
+                },
+                {
+                  "id": "upbeatPop",
+                  "label": {
+                    "ko": "경쾌한 팝",
+                    "en": "Upbeat pop"
+                  },
+                  "prompt": "upbeat instrumental pop"
+                }
+              ]
+            },
+            "bpm": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 40,
+              "maximum": 220,
+              "multipleOf": 1,
+              "description": "Measured BPM, null if ambiguous"
+            },
+            "musicMood": {
+              "type": "string",
+              "maxLength": 4000,
+              "description": "General musical mood in English"
+            },
+            "syncCutsToBeat": {
+              "type": "boolean",
+              "description": "True if actual rhythm alignment is supported"
+            },
+            "musicFromStart": {
+              "type": "boolean",
+              "description": "True when music starts on first frame; explicitly set if music present"
+            }
+          },
+          "required": [
+            "musicMode"
+          ],
+          "additionalProperties": false
+        },
+        "ending": {
+          "description": "Observed ending style",
+          "enum": [
+            "stillMoving",
+            "cutOff",
+            "heroPose",
+            "loop",
+            "silentHold",
+            "productSettle",
+            null
+          ],
+          "x-options": [
+            {
+              "id": "stillMoving",
+              "label": {
+                "ko": "움직이는 중에 끝남",
+                "en": "Ends mid-motion"
+              },
+              "prompt": "End on a lit frame that is still in motion."
+            },
+            {
+              "id": "cutOff",
+              "label": {
+                "ko": "녹화가 중간에 끊김",
+                "en": "Recording cuts off"
+              },
+              "prompt": "The recording stops mid-moment, with no final pose."
+            },
+            {
+              "id": "heroPose",
+              "label": {
+                "ko": "결정 포즈로 마무리",
+                "en": "Final hero pose"
+              },
+              "prompt": "It ends on a confident final pose, held for a beat."
+            },
+            {
+              "id": "loop",
+              "label": {
+                "ko": "처음과 이어지는 루프",
+                "en": "Seamless loop"
+              },
+              "prompt": "The last frame matches the first frame in framing, light and movement for a seamless loop."
+            },
+            {
+              "id": "silentHold",
+              "label": {
+                "ko": "대사 후 잠시 정적",
+                "en": "Quiet hold after last line"
+              },
+              "prompt": "The last word comes a few seconds before the end, and the scene finishes without words."
+            },
+            {
+              "id": "productSettle",
+              "label": {
+                "ko": "제품에서 멈춰 마무리",
+                "en": "Settles on the product"
+              },
+              "prompt": "The camera settles and ends on the product, held still for the last moment."
+            }
+          ]
+        },
+        "exclusions": {
+          "type": "object",
+          "description": "User-selected output constraints; not recoverable as original prompt merely from absence.",
+          "properties": {
+            "standard": {
+              "type": "array",
+              "description": "Explicitly requested exclusions only",
+              "items": {
+                "description": "Exclusion ID",
+                "enum": [
+                  "captions",
+                  "extraText",
+                  "watermark",
+                  "cuts"
+                ],
+                "x-options": [
+                  {
+                    "id": "captions",
+                    "label": {
+                      "ko": "자막 없음",
+                      "en": "No captions"
+                    },
+                    "prompt": "No captions or subtitles."
+                  },
+                  {
+                    "id": "extraText",
+                    "label": {
+                      "ko": "추가 글자 없음",
+                      "en": "No added text"
+                    },
+                    "prompt": "No titles or added text."
+                  },
+                  {
+                    "id": "watermark",
+                    "label": {
+                      "ko": "워터마크 없음",
+                      "en": "No watermark"
+                    },
+                    "prompt": "No watermark."
+                  },
+                  {
+                    "id": "cuts",
+                    "label": {
+                      "ko": "컷 없음",
+                      "en": "No cuts"
+                    },
+                    "prompt": "No cuts."
+                  }
+                ]
+              },
+              "maxItems": 50,
+              "minItems": 0,
+              "uniqueItems": true
+            },
+            "custom": {
+              "type": "string",
+              "maxLength": 4000,
+              "description": "Explicit additional constraints"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "outputMode": {
+          "description": "Prompt generation mode, detailed preferred for imported observations.",
+          "enum": [
+            "concise",
+            "detailed"
+          ]
+        }
+      },
+      "required": [
+        "format",
+        "pov",
+        "timeline",
+        "audio"
+      ],
+      "additionalProperties": false
+    },
+    "reviewNotes": {
+      "type": "array",
+      "description": "Uncertainties, unavailable references, conflicts and limitations; shown separately, not inserted into prompt.",
+      "items": {
+        "type": "string",
+        "maxLength": 4000,
+        "description": "Review note with field path/evidence where applicable"
+      },
+      "maxItems": 30,
+      "minItems": 0
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "state"
+  ],
+  "additionalProperties": false
+}

@@ -34,3 +34,10 @@ Node 24 기준(`.node-version`). 엔진 출력이 바뀌면 `npm run gen:docs`�
 - `src/ui/` 폼, 미리보기, 한/영 문구
 
 근거 자료는 상위 폴더의 `PLAN.md`, `research/analysis.md`.
+
+
+## 참고 영상 JSON 불러오기
+
+브라우저 상단의 **참고 영상 JSON 불러오기**로 분석 파일을 선택하면 실제 입력값과 프롬프트가 채워집니다. 분석 AI는 별도 도구에서 실행하므로 제작기는 여전히 오프라인으로 작동합니다. **JSON 규격 다운로드** 또는 `public/reference-import.schema.json`을 분석 스킬에 전달하세요. 규격에 맞지 않는 파일은 거절하며 수정 중인 입력을 덮어쓰기 전 확인합니다. 불확실한 분석 내용은 reviewNotes로 표시하고 프롬프트에 넣지 않습니다. 스킬 제작 요청문: `docs/ANTIGRAVITY_REFERENCE_SKILL_PROMPT.md`.
+
+규격은 `src/engine/referenceImport.ts` 및 기존 옵션 목록에서 생성됩니다. 필드/선택지 변경 시 `npm run gen:docs`로 규격을 재생성한 후 `npm test`를 실행하세요. 자동 테스트가 누락된 필드나 스키마 불일치를 검출합니다. 호환되지 않는 변경은 버전을 올리고 구버전 처리 정책을 검토하세요.

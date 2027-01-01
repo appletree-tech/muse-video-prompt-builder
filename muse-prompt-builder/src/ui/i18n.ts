@@ -4,6 +4,13 @@ import type { FormGroupId, Locale, Localized, ReferenceKind } from '../data/type
 const L = (ko: string, en: string): Localized => ({ ko, en })
 
 export const UI = {
+  importReference: L('참고 영상 JSON 불러오기', 'Import reference JSON'),
+  importSchema: L('JSON 규격 다운로드', 'Download JSON schema'),
+  importBusy: L('파일 확인 중…', 'Checking file…'),
+  importLoaded: L('참고 영상 분석 결과를 불러왔어요. 내용을 확인하고 수정하세요.', 'Reference analysis loaded. Review and edit the fields.'),
+  importFailed: L('JSON을 불러올 수 없어요. 규격·버전·값을 확인하세요. 기존 입력은 유지했어요.', 'Could not import JSON. Check schema, version and values. Existing input was preserved.'),
+  importReplaceConfirm: L('현재 수정한 입력을 분석 결과로 바꿀까요?', 'Replace your current edits with the imported analysis?'),
+  importReview: L('분석 시 확인이 필요한 항목', 'Analysis review notes'),
   brand: L('Muse 프롬프트 빌더', 'Muse Prompt Builder'),
   heroTitle: L('숏폼 영상 프롬프트를\n항목만 채워서', 'Short-form video prompts,\nfield by field'),
   steps: L('단계', 'Steps'),
