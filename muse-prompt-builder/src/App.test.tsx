@@ -219,6 +219,10 @@ describe('accessibility', () => {
 describe('mobile flow and focus', () => {
   it('moves focus into the form after a preset pick, and back to the picker heading', async () => {
     const user = setup()
+    await user.tab() // reference import
+    expect(document.activeElement?.textContent).toBe('Import reference JSON')
+    await user.tab() // schema download
+    expect(document.activeElement?.textContent).toBe('Download JSON schema')
     await user.tab() // language switch: one stop, on the selected "English"
     await user.tab() // first preset card
     expect(document.activeElement?.textContent).toMatch(/^UGC talking head/)
